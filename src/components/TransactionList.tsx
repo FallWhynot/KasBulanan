@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { CATEGORY_META, EXPENSE_CATEGORIES } from '../constants/categories';
+import { CATEGORY_META } from '../constants/categories';
 import type { ExpenseCategory, Transaction } from '../types/expense';
 import { formatDateID, formatIDR, formatMonthLabelID } from '../utils/format';
+import { CategoryDropdown } from './CategoryDropdown';
 
 interface TransactionListProps {
   monthKey: string;
@@ -31,6 +32,14 @@ export function TransactionList({
 }: TransactionListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'largest'>('newest');
+
+  const categoryCounts = useMemo(() => {
+    const counts: Partial<Record<ExpenseCategory, number>> = {};
+    for (const tx of transactions) {
+      counts[tx.category] = (counts[tx.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -142,7 +151,7 @@ export function TransactionList({
     <section
       id="riwayat"
       aria-label="Riwayat transaksi"
-      className="hero-wallet-surface scroll-mt-20 overflow-hidden rounded-3xl p-5 text-white shadow-sm sm:p-7"
+      className="hero-wallet-surface relative scroll-mt-20 rounded-3xl p-5 text-white shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -209,7 +218,7 @@ export function TransactionList({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari kopi, bensin, listrik..."
-                className="min-h-[44px] w-full rounded-xl border border-white/20 bg-white/12 pl-9 pr-10 text-sm text-white placeholder:text-white/65"
+                className="min-h-[44px] w-full rounded-2xl border border-white/25 bg-white/14 pl-9 pr-10 text-sm text-white placeholder:text-white/65 transition-colors focus:border-white/50 focus:bg-white/18"
               />
               {searchQuery && (
                 <button
@@ -226,32 +235,20 @@ export function TransactionList({
 
           <div className="sm:col-span-5">
             <label
+              id="tx-category-filter-label"
               htmlFor="tx-category-filter"
               className="mb-1 block text-xs font-semibold text-white/85"
             >
               Filter kategori
             </label>
-            <select
+            <CategoryDropdown
               id="tx-category-filter"
+              labelId="tx-category-filter-label"
               value={selectedCategory}
-              onChange={(e) =>
-                onChangeCategory(e.target.value as ExpenseCategory | 'ALL')
-              }
-              className="min-h-[44px] w-full rounded-xl border border-white/20 bg-white/12 px-3 text-sm font-medium text-white"
-            >
-              <option value="ALL" className="bg-[#18171f] text-white">
-                Semua kategori
-              </option>
-              {EXPENSE_CATEGORIES.map((cat) => (
-                <option
-                  key={cat}
-                  value={cat}
-                  className="bg-[#18171f] text-white"
-                >
-                  {cat}
-                </option>
-              ))}
-            </select>
+              onChange={onChangeCategory}
+              totalCount={transactions.length}
+              categoryCounts={categoryCounts}
+            />
           </div>
         </div>
       )}
