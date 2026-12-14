@@ -73,16 +73,17 @@ export function RecurringSection({
 
   return (
     <section
+      id="rutin"
       aria-label="Template tagihan rutin bulanan"
-      className="border-b border-[var(--border-ledger)]/70 pb-7"
+      className="scroll-mt-20 pb-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-ledger flex items-center gap-2 text-base font-bold text-[var(--ink-primary)] sm:text-lg">
+          <h2 className="font-ledger flex items-center gap-2 text-[17px] font-bold text-[var(--ink-primary)] sm:text-[19px]">
             <Repeat className="h-4 w-4 text-[var(--accent-ink)]" aria-hidden="true" />
             Tagihan rutin bulanan
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)] sm:text-[13px]">
             Simpan pengeluaran tetap sekali saja, lalu terapkan ke {formatMonthLabelID(monthKey)} dengan 1 ketuk.
           </p>
         </div>
@@ -262,11 +263,11 @@ export function RecurringSection({
                     <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
                       {item.note}
                     </p>
-                    <p className="text-xs text-[var(--ink-secondary)]">
-                      {meta.shortLabel} · Tgl {effectiveDay}
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--ink-secondary)]">
+                      <span>{meta.shortLabel} · Tgl {effectiveDay}</span>
                       {isApplied && (
-                        <span className="ml-1.5 font-semibold text-[#045D41] dark:text-[#6EE7B7]">
-                          · Sudah masuk bulan ini
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#E6F5EF] px-2 py-0.5 text-[10px] font-semibold text-[#045D41] dark:bg-[#0B2E24] dark:text-[#6EE7B7]">
+                          Sudah masuk
                         </span>
                       )}
                     </p>

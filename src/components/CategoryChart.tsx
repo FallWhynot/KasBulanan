@@ -25,10 +25,10 @@ export function CategoryChart({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="font-ledger text-base font-bold text-[var(--ink-primary)] sm:text-lg">
+          <h2 className="font-ledger text-[17px] font-bold text-[var(--ink-primary)] sm:text-[19px]">
             Porsi per kategori
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)] sm:text-[13px]">
             {onSelectCategory
               ? 'Klik kategori untuk langsung menyaring daftar riwayat'
               : 'Distribusi pengeluaran tiap kategori pada bulan terpilih'}
@@ -95,7 +95,7 @@ export function CategoryChart({
               <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
                 Total
               </span>
-              <span className="mt-0.5 text-sm font-bold text-[var(--ink-primary)] tabular-nums">
+              <span className="mt-0.5 text-base font-bold text-[var(--ink-primary)] tabular-nums">
                 {formatIDRMasked(totalSpent, isPrivacyMode)}
               </span>
             </div>

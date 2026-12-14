@@ -90,9 +90,9 @@ export function TransactionList({
     return (
       <li
         key={tx.id}
-        className="group flex items-center justify-between gap-2.5 rounded-2xl px-2 py-3 transition-all duration-200 hover:bg-white/12 sm:gap-3 sm:px-3"
+        className="group flex items-start justify-between gap-2.5 rounded-2xl px-1.5 py-3 transition-all duration-200 hover:bg-white/12 sm:items-center sm:gap-3 sm:px-3"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <span
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white transition-transform duration-200 group-hover:scale-105 sm:h-11 sm:w-11"
             aria-hidden="true"
@@ -101,29 +101,57 @@ export function TransactionList({
           </span>
 
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white">
-              {tx.note ? (
-                tx.note
-              ) : (
-                <span className="font-normal italic text-white/75">
-                  Tanpa catatan
-                </span>
-              )}
-            </p>
-            <p className="mt-0.5 truncate text-xs font-medium text-white/80">
-              {meta.label}
-              {showInlineDate && (
-                <span className="tabular-nums">
-                  {' '}
-                  • {formatDateID(tx.date).replace(/^[^,]+,\s*/, '')}
-                </span>
-              )}
-            </p>
+            <div className="flex items-baseline justify-between gap-2 sm:block">
+              <p className="truncate text-sm font-semibold text-white">
+                {tx.note ? (
+                  tx.note
+                ) : (
+                  <span className="font-normal italic text-white/75">
+                    Tanpa catatan
+                  </span>
+                )}
+              </p>
+              <span className="shrink-0 text-sm font-bold text-white tabular-nums sm:hidden">
+                -{formatIDRMasked(tx.amount, isPrivacyMode)}
+              </span>
+            </div>
+
+            <div className="mt-0.5 flex items-center justify-between gap-2">
+              <p className="truncate text-xs font-medium text-white/80">
+                {meta.label}
+                {showInlineDate && (
+                  <span className="tabular-nums">
+                    {' '}
+                    • {formatDateID(tx.date).replace(/^[^,]+,\s*/, '')}
+                  </span>
+                )}
+              </p>
+
+              <div className="flex shrink-0 items-center gap-0.5 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => onEdit(tx)}
+                  aria-label={`Ubah transaksi ${tx.note || tx.category}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/18 hover:text-white active:scale-95"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onRequestDelete(tx)}
+                  aria-label={`Hapus transaksi ${tx.note || tx.category}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-rose-500/35 hover:text-white active:scale-95"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <span className="mr-1 text-sm font-bold text-white tabular-nums sm:mr-2 sm:text-base">
+        <div className="hidden shrink-0 items-center gap-1 sm:flex">
+          <span className="mr-2 text-[15px] font-bold text-white tabular-nums">
             -{formatIDRMasked(tx.amount, isPrivacyMode)}
           </span>
 
@@ -153,14 +181,14 @@ export function TransactionList({
     <section
       id="riwayat"
       aria-label="Riwayat transaksi"
-      className="hero-wallet-surface relative scroll-mt-20 rounded-3xl p-5 text-white shadow-sm sm:p-7"
+      className="hero-wallet-surface relative scroll-mt-20 rounded-3xl p-4 text-white shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-ledger text-base font-bold text-white sm:text-lg">
+          <h2 className="font-ledger text-[17px] font-bold text-white sm:text-[19px]">
             Riwayat transaksi
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-white/80 tabular-nums">
+          <p className="mt-0.5 text-xs font-medium text-white/80 tabular-nums sm:text-[13px]">
             Menampilkan {filteredTransactions.length} dari {transactions.length} catatan
           </p>
         </div>

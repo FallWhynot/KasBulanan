@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Moon, Settings, Sun } from 'lucide-react';
 import { CategoryChart } from './components/CategoryChart';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DataActions } from './components/DataActions';
@@ -72,6 +72,7 @@ export default function App() {
   const [monthSlideDir, setMonthSlideDir] = useState<'next' | 'prev' | 'none'>('none');
   const [selectedCategory, setSelectedCategory] = useState<ExpenseCategory | 'ALL'>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDataModalOpen, setIsDataModalOpen] = useState(false);
   const [panelFocusTrigger, setPanelFocusTrigger] = useState(0);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null);
@@ -252,17 +253,23 @@ export default function App() {
 
   return (
     <div className="min-h-dvh text-[var(--ink-primary)]">
-      {/* Header (solid for smooth mobile scroll & strict R-10 glass dose cap) */}
+      {/* Top Brand Header */}
       <header className="sticky top-0 z-20 border-b border-[var(--border-ledger)]/60 bg-[var(--surface-page)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <h1 className="sr-only">KasBulanan</h1>
-
-          <MonthSelector
-            selectedMonthKey={selectedMonthKey}
-            slideDirection={monthSlideDir}
-            highlightedDates={highlightedDates}
-            onChangeMonth={handleChangeMonth}
-          />
+          <a
+            href="#beranda"
+            className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}favicon.svg`}
+              alt=""
+              aria-hidden="true"
+              className="h-8 w-8 shrink-0 rounded-xl shadow-xs sm:h-9 sm:w-9"
+            />
+            <h1 className="font-ledger truncate text-[17px] font-bold tracking-tight text-[var(--ink-primary)] sm:text-[19px]">
+              KasBulanan
+            </h1>
+          </a>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
@@ -292,6 +299,16 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setIsDataModalOpen(true)}
+              aria-label="Ekspor dan cadangan data"
+              title="Ekspor & cadangan data"
+              className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
+            >
+              <Settings className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
               aria-label={
                 theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
@@ -315,7 +332,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl space-y-6 px-4 pb-28 pt-5 sm:px-6 lg:pb-14 lg:pt-7">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-28 pt-4 sm:space-y-6 sm:px-6 lg:pb-14 lg:pt-6">
         {storageError && (
           <div
             role="alert"
@@ -328,17 +345,30 @@ export default function App() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
           {/* Primary Column */}
-          <div className="space-y-7 lg:col-span-7 xl:col-span-8">
+          <div className="space-y-6 sm:space-y-8 lg:col-span-7 xl:col-span-8">
+            <MonthSelector
+              selectedMonthKey={selectedMonthKey}
+              slideDirection={monthSlideDir}
+              highlightedDates={highlightedDates}
+              onChangeMonth={handleChangeMonth}
+            />
             <div key={`summary-${selectedMonthKey}`} className={monthSlideClass}>
               <SummaryCards
                 summary={summary}
                 previousMonthBudget={previousMonthBudget}
-                totalStoredTransactions={totalStoredTransactions}
                 isPrivacyMode={isPrivacyMode}
                 onSaveBudget={handleSaveBudget}
                 onQuickAdd={handleQuickAddTrigger}
-                onExportCSV={() => handleExportCSV(selectedMonthKey)}
-                onExportJSON={handleExportJSON}
+                onJumpStatistik={() =>
+                  document
+                    .getElementById('statistik')
+                    ?.scrollIntoView({ behavior: 'smooth' })
+                }
+                onJumpRutin={() =>
+                  document
+                    .getElementById('rutin')
+                    ?.scrollIntoView({ behavior: 'smooth' })
+                }
                 onPrevMonth={() =>
                   handleChangeMonth(shiftMonthKey(selectedMonthKey, -1))
                 }
@@ -398,18 +428,6 @@ export default function App() {
               }}
               onApplyTemplates={handleApplyRecurring}
             />
-
-            <div id="data" className="scroll-mt-20">
-              <DataActions
-                monthKey={selectedMonthKey}
-                monthTransactionCount={transactions.length}
-                totalStoredTransactions={totalStoredTransactions}
-                lastBackupAt={lastBackupAt}
-                onExportCSV={handleExportCSV}
-                onExportJSON={handleExportJSON}
-                onImportJSON={importBackupJSON}
-              />
-            </div>
           </div>
 
           {/* Right Column (Desktop): Flowing Split-Pane Quick Form + Category Donut */}
@@ -456,6 +474,19 @@ export default function App() {
           setIsAddModalOpen(false);
           setEditingTx(null);
         }}
+      />
+
+      {/* Hidden-by-default Data & Backup Modal (opened via Settings icon in header) */}
+      <DataActions
+        open={isDataModalOpen}
+        onClose={() => setIsDataModalOpen(false)}
+        monthKey={selectedMonthKey}
+        monthTransactionCount={transactions.length}
+        totalStoredTransactions={totalStoredTransactions}
+        lastBackupAt={lastBackupAt}
+        onExportCSV={handleExportCSV}
+        onExportJSON={handleExportJSON}
+        onImportJSON={importBackupJSON}
       />
 
       {/* Delete Confirmation Dialog */}

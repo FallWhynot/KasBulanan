@@ -209,9 +209,9 @@ export function TransactionForm({
   };
 
   const formBody = (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
       {/* Centered Large Nominal Display + Accumulative Chips */}
-      <div className="relative rounded-2xl border border-[var(--border-ledger)] bg-[var(--surface-subtle)]/75 p-4 text-center">
+      <div className="relative rounded-2xl border border-[var(--border-ledger)] bg-[var(--surface-subtle)]/75 p-3.5 text-center">
         <div className="flex items-center justify-between">
           <span className="w-14" aria-hidden="true" />
           <label
@@ -300,7 +300,7 @@ export function TransactionForm({
         <div
           role="group"
           aria-label="Pilih kategori pengeluaran"
-          className="mt-2 flex flex-wrap gap-2"
+          className="mt-2 flex flex-wrap gap-1.5"
         >
           {EXPENSE_CATEGORIES.map((cat) => {
             const meta = CATEGORY_META[cat];
@@ -314,8 +314,8 @@ export function TransactionForm({
                 aria-pressed={isSelected}
                 className={
                   isSelected
-                    ? 'hover-lift inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-white'
-                    : 'hover-lift inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-primary)]/50 hover:bg-[var(--surface-subtle)]'
+                    ? 'hover-lift inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-2.5 text-xs font-semibold text-white'
+                    : 'hover-lift inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-primary)]/50 hover:bg-[var(--surface-subtle)]'
                 }
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -424,7 +424,7 @@ export function TransactionForm({
           <div className="mb-4 flex items-baseline justify-between gap-2">
             <h2
               id={titleId}
-              className="font-ledger text-base font-bold text-[var(--ink-primary)] sm:text-lg"
+              className="font-ledger text-[17px] font-bold text-[var(--ink-primary)] sm:text-[19px]"
             >
               Catat pengeluaran cepat
             </h2>
@@ -449,12 +449,12 @@ export function TransactionForm({
         className="m-auto w-[min(94vw,470px)] rounded-2xl border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 text-[var(--ink-primary)] shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-ledger)] px-5 py-4">
-          <h1
+          <h2
             id={titleId}
             className="font-ledger text-lg font-bold text-[var(--ink-primary)]"
           >
             {isEditing ? 'Ubah transaksi' : 'Catat pengeluaran'}
-          </h1>
+          </h2>
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}

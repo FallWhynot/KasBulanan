@@ -35,9 +35,9 @@ export function MonthSelector({
   return (
     <section
       aria-label="Pemilih bulan"
-      className="flex min-w-0 flex-1 items-center justify-between gap-1.5 sm:gap-2.5"
+      className="flex items-center justify-between gap-2"
     >
-      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => onChangeMonth(shiftMonthKey(selectedMonthKey, -1))}
@@ -51,14 +51,14 @@ export function MonthSelector({
           type="button"
           onClick={() => setIsCalendarOpen(true)}
           aria-label={`Buka kalender, periode saat ini ${formatMonthLabelID(selectedMonthKey)}`}
-          className="min-w-[100px] overflow-hidden rounded-2xl px-1.5 py-1 text-center transition-colors hover:bg-[var(--surface-subtle)] sm:min-w-[172px] sm:px-3"
+          className="min-w-[138px] overflow-hidden rounded-2xl px-2.5 py-1 text-center transition-colors hover:bg-[var(--surface-subtle)] sm:min-w-[184px] sm:px-3"
         >
           <span key={selectedMonthKey} className={`block ${slideClass}`}>
-            <span className="font-ledger block truncate text-base font-bold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-xl">
+            <span className="font-ledger block truncate text-xl font-bold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-2xl">
               {monthName}
             </span>
             {yearLabel && (
-              <span className="block text-[11px] font-semibold text-[var(--ink-secondary)] tabular-nums">
+              <span className="block text-xs font-semibold text-[var(--ink-secondary)] tabular-nums">
                 {yearLabel}
               </span>
             )}
@@ -75,12 +75,12 @@ export function MonthSelector({
         </button>
       </div>
 
-      <div className="hidden items-center gap-2 sm:flex">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {!isCurrentMonth && (
           <button
             type="button"
             onClick={() => onChangeMonth(currentMonthKey)}
-            className="min-h-[44px] rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98] sm:text-sm"
+            className="min-h-[40px] rounded-full bg-[var(--surface-subtle)] px-3 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98] sm:min-h-[44px] sm:px-4 sm:text-sm"
           >
             Bulan ini
           </button>
@@ -90,9 +90,9 @@ export function MonthSelector({
           type="button"
           onClick={() => setIsCalendarOpen(true)}
           aria-label="Buka kalender periode"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98] sm:h-11 sm:w-11"
         >
-          <Calendar className="h-5 w-5" aria-hidden="true" />
+          <Calendar className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
         </button>
       </div>
 

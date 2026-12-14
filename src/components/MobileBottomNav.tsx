@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BarChart3, Database, Home, Plus, ReceiptText } from 'lucide-react';
+import { BarChart3, Home, Plus, ReceiptText, Repeat } from 'lucide-react';
 
-type NavSectionId = 'beranda' | 'statistik' | 'riwayat' | 'data';
+type NavSectionId = 'beranda' | 'statistik' | 'riwayat' | 'rutin';
 
-const SECTION_IDS: NavSectionId[] = ['beranda', 'statistik', 'riwayat', 'data'];
+const SECTION_IDS: NavSectionId[] = ['beranda', 'statistik', 'riwayat', 'rutin'];
 
 interface MobileBottomNavProps {
   onOpenAddModal: () => void;
@@ -97,13 +97,13 @@ export function MobileBottomNav({ onOpenAddModal }: MobileBottomNavProps) {
           </a>
 
           <a
-            href="#data"
-            onClick={() => setActiveSection('data')}
-            aria-current={activeSection === 'data' ? 'location' : undefined}
-            className={linkClass('data')}
+            href="#rutin"
+            onClick={() => setActiveSection('rutin')}
+            aria-current={activeSection === 'rutin' ? 'location' : undefined}
+            className={linkClass('rutin')}
           >
-            <Database className="h-5 w-5" aria-hidden="true" />
-            <span>Data</span>
+            <Repeat className="h-5 w-5" aria-hidden="true" />
+            <span>Rutin</span>
           </a>
         </div>
       </nav>

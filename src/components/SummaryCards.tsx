@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import {
+  BarChart3,
   Check,
   Copy,
-  Download,
-  FileSpreadsheet,
   Pencil,
   Plus,
+  Repeat,
   Target,
   X,
 } from 'lucide-react';
@@ -21,12 +21,11 @@ import {
 interface SummaryCardsProps {
   summary: MonthlySummary;
   previousMonthBudget: number | null;
-  totalStoredTransactions: number;
   isPrivacyMode: boolean;
   onSaveBudget: (monthKey: string, limit: number) => void;
   onQuickAdd: () => void;
-  onExportCSV: () => void;
-  onExportJSON: () => void;
+  onJumpStatistik: () => void;
+  onJumpRutin: () => void;
   onPrevMonth?: () => void;
   onNextMonth?: () => void;
 }
@@ -43,12 +42,11 @@ function getBudgetStatus(summary: MonthlySummary): BudgetStatus {
 export function SummaryCards({
   summary,
   previousMonthBudget,
-  totalStoredTransactions,
   isPrivacyMode,
   onSaveBudget,
   onQuickAdd,
-  onExportCSV,
-  onExportJSON,
+  onJumpStatistik,
+  onJumpRutin,
   onPrevMonth,
   onNextMonth,
 }: SummaryCardsProps) {
@@ -152,7 +150,7 @@ export function SummaryCards({
             <p className="text-xs font-medium text-white/85 sm:text-sm">
               Total pengeluaran {formatMonthLabelID(summary.monthKey)}
             </p>
-            <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
+            <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-[42px] sm:leading-none">
               {formatIDRMasked(summary.totalSpent, isPrivacyMode)}
             </p>
           </div>
@@ -221,29 +219,27 @@ export function SummaryCards({
 
             <button
               type="button"
-              onClick={onExportCSV}
-              disabled={summary.transactionCount === 0}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18 disabled:opacity-45"
+              onClick={onJumpStatistik}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
             >
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
-                <span className="hidden sm:inline">Ekspor </span>CSV
+                Statistik
               </span>
             </button>
 
             <button
               type="button"
-              onClick={onExportJSON}
-              disabled={totalStoredTransactions === 0}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18 disabled:opacity-45"
+              onClick={onJumpRutin}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
             >
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <Download className="h-4 w-4" aria-hidden="true" />
+                <Repeat className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="text-[11px] font-semibold text-white sm:text-xs">
-                Backup
+              <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
+                Rutin
               </span>
             </button>
           </div>
@@ -257,7 +253,7 @@ export function SummaryCards({
             <p className="text-xs font-medium text-[var(--ink-secondary)]">
               Batas anggaran bulanan
             </p>
-            <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums">
+            <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums sm:text-xl">
               {summary.budgetLimit !== null
                 ? formatIDRMasked(summary.budgetLimit, isPrivacyMode)
                 : 'Belum diatur'}

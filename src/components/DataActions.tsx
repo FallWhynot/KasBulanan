@@ -1,9 +1,11 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { Clock, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { Clock, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
 import { formatMonthLabelID, formatShortDateFromMs } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface DataActionsProps {
+  open: boolean;
+  onClose: () => void;
   monthKey: string;
   monthTransactionCount: number;
   totalStoredTransactions: number;
@@ -14,6 +16,8 @@ interface DataActionsProps {
 }
 
 export function DataActions({
+  open,
+  onClose,
   monthKey,
   monthTransactionCount,
   totalStoredTransactions,
@@ -22,6 +26,8 @@ export function DataActions({
   onExportJSON,
   onImportJSON,
 }: DataActionsProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pointerDownOnBackdropRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingJson, setPendingJson] = useState<string | null>(null);
   const [pendingFileName, setPendingFileName] = useState<string>('');
@@ -30,6 +36,17 @@ export function DataActions({
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open) {
+      setFeedback(null);
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,97 +99,128 @@ export function DataActions({
   };
 
   return (
-    <section
-      aria-label="Portabilitas dan cadangan data"
-      className="pt-1"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="font-ledger text-base font-bold text-[var(--ink-primary)] sm:text-lg">
-            Ekspor & cadangan data
-          </h2>
-          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-            Seluruh data tersimpan lokal di browser ini. Unduh salinan berkala untuk arsip atau pindah perangkat.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2.5">
-        <button
-          type="button"
-          onClick={() => onExportCSV(monthKey)}
-          disabled={monthTransactionCount === 0}
-          className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-          Ekspor CSV ({formatMonthLabelID(monthKey)})
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onExportCSV()}
-          disabled={totalStoredTransactions === 0}
-          className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-          Ekspor CSV (Semua Bulan)
-        </button>
-
-        <button
-          type="button"
-          onClick={onExportJSON}
-          disabled={totalStoredTransactions === 0}
-          className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Backup JSON
-        </button>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={handleFileChange}
-          aria-label="Pilih file backup JSON untuk dipulihkan"
-          className="sr-only"
-        />
-
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isReadingFile}
-          className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
-        >
-          <Upload className="h-4 w-4" aria-hidden="true" />
-          {isReadingFile ? 'Membaca file...' : 'Pulihkan JSON'}
-        </button>
-      </div>
-
-      {lastBackupAt ? (
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          Backup terakhir: {formatShortDateFromMs(lastBackupAt)}
-        </p>
-      ) : totalStoredTransactions >= 5 ? (
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#B45309] dark:text-[#FCD34D]">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          Belum pernah backup JSON. Disarankan mengunduh salinan secara berkala.
-        </p>
-      ) : null}
-
-      {feedback && (
-        <p
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          aria-live="polite"
-          className={
-            feedback.type === 'error'
-              ? 'mt-3 rounded-lg border border-[#FDA4AF] bg-[#FFE4E6] px-3.5 py-2.5 text-xs font-medium text-[#9F1239] dark:border-[#881337] dark:bg-[#3F121D] dark:text-[#FECDD3]'
-              : 'mt-3 rounded-lg border border-[#A7DFC8] bg-[#E6F5EF] px-3.5 py-2.5 text-xs font-medium text-[#045D41] dark:border-[#1B5C47] dark:bg-[#0B2E24] dark:text-[#A7F3D0]'
+    <>
+      <dialog
+        ref={dialogRef}
+        {...({ closedby: 'any' } as Record<string, string>)}
+        onClose={(e) => {
+          if (e.target !== e.currentTarget) return;
+          onClose();
+        }}
+        onPointerDown={(e) => {
+          pointerDownOnBackdropRef.current = e.target === e.currentTarget;
+        }}
+        onPointerUp={(e) => {
+          if (pointerDownOnBackdropRef.current && e.target === e.currentTarget) {
+            onClose();
           }
-        >
-          {feedback.message}
-        </p>
-      )}
+          pointerDownOnBackdropRef.current = false;
+        }}
+        aria-labelledby="data-actions-title"
+        className="m-auto w-[min(92vw,460px)] rounded-3xl border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 text-[var(--ink-primary)] shadow-2xl"
+      >
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2
+                id="data-actions-title"
+                className="font-ledger text-base font-bold text-[var(--ink-primary)] sm:text-lg"
+              >
+                Ekspor &amp; cadangan data
+              </h2>
+              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                Seluruh data tersimpan lokal di browser ini. Unduh salinan berkala untuk arsip atau pindah perangkat.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup pengaturan data"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onExportCSV(monthKey)}
+              disabled={monthTransactionCount === 0}
+              className="hover-lift inline-flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
+            >
+              <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Ekspor CSV ({formatMonthLabelID(monthKey)})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onExportCSV()}
+              disabled={totalStoredTransactions === 0}
+              className="hover-lift inline-flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
+            >
+              <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Ekspor CSV (Semua Bulan)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportJSON}
+              disabled={totalStoredTransactions === 0}
+              className="hover-lift inline-flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Backup JSON</span>
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              aria-label="Pilih file backup JSON untuk dipulihkan"
+              className="sr-only"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isReadingFile}
+              className="hover-lift inline-flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
+            >
+              <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isReadingFile ? 'Membaca file...' : 'Pulihkan JSON'}</span>
+            </button>
+          </div>
+
+          {lastBackupAt ? (
+            <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Backup terakhir: {formatShortDateFromMs(lastBackupAt)}
+            </p>
+          ) : totalStoredTransactions >= 5 ? (
+            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#B45309] dark:text-[#FCD34D]">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Belum pernah backup JSON. Disarankan mengunduh salinan secara berkala.
+            </p>
+          ) : null}
+
+          {feedback && (
+            <p
+              role={feedback.type === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+              className={
+                feedback.type === 'error'
+                  ? 'mt-3 rounded-xl border border-[#FDA4AF] bg-[#FFE4E6] px-3.5 py-2.5 text-xs font-medium text-[#9F1239] dark:border-[#881337] dark:bg-[#3F121D] dark:text-[#FECDD3]'
+                  : 'mt-3 rounded-xl border border-[#A7DFC8] bg-[#E6F5EF] px-3.5 py-2.5 text-xs font-medium text-[#045D41] dark:border-[#1B5C47] dark:bg-[#0B2E24] dark:text-[#A7F3D0]'
+              }
+            >
+              {feedback.message}
+            </p>
+          )}
+        </div>
+      </dialog>
 
       <ConfirmDialog
         open={pendingJson !== null}
@@ -187,6 +235,6 @@ export function DataActions({
           setPendingFileName('');
         }}
       />
-    </section>
+    </>
   );
 }

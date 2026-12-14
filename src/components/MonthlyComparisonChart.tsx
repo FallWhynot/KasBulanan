@@ -72,10 +72,10 @@ export function MonthlyComparisonChart({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-ledger text-base font-bold text-[var(--ink-primary)] sm:text-lg">
+          <h2 className="font-ledger text-[17px] font-bold text-[var(--ink-primary)] sm:text-[19px]">
             Perbandingan per bulan
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)] sm:text-[13px]">
             Tren pengeluaran 6 bulan terakhir (klik batang untuk pindah bulan)
           </p>
         </div>
