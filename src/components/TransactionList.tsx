@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { CATEGORY_META } from '../constants/categories';
 import type { ExpenseCategory, Transaction } from '../types/expense';
-import { formatDateID, formatIDR, formatMonthLabelID } from '../utils/format';
+import { formatDateID, formatIDRMasked, formatMonthLabelID } from '../utils/format';
 import { CategoryDropdown } from './CategoryDropdown';
 
 interface TransactionListProps {
   monthKey: string;
   transactions: Transaction[];
   selectedCategory: ExpenseCategory | 'ALL';
+  isPrivacyMode?: boolean;
   onChangeCategory: (category: ExpenseCategory | 'ALL') => void;
   onEdit: (transaction: Transaction) => void;
   onRequestDelete: (transaction: Transaction) => void;
@@ -25,6 +26,7 @@ export function TransactionList({
   monthKey,
   transactions,
   selectedCategory,
+  isPrivacyMode = false,
   onChangeCategory,
   onEdit,
   onRequestDelete,
@@ -122,7 +124,7 @@ export function TransactionList({
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <span className="mr-1 text-sm font-bold text-white tabular-nums sm:mr-2 sm:text-base">
-            -{formatIDR(tx.amount)}
+            -{formatIDRMasked(tx.amount, isPrivacyMode)}
           </span>
 
           <button
@@ -325,7 +327,7 @@ export function TransactionList({
                   {formatDateID(group.date)}
                 </h3>
                 <span className="text-xs font-bold text-white tabular-nums">
-                  {formatIDR(group.subtotal)}
+                  {formatIDRMasked(group.subtotal, isPrivacyMode)}
                 </span>
               </div>
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Moon, Sun } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { CategoryChart } from './components/CategoryChart';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DataActions } from './components/DataActions';
@@ -7,6 +7,7 @@ import { InstallPwaButton } from './components/InstallPwaButton';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { MonthSelector } from './components/MonthSelector';
 import { MonthlyComparisonChart } from './components/MonthlyComparisonChart';
+import { RecurringSection } from './components/RecurringSection';
 import { SummaryCards } from './components/SummaryCards';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import {
@@ -15,14 +16,41 @@ import {
 } from './components/TransactionForm';
 import { TransactionList } from './components/TransactionList';
 import { useExpenses } from './hooks/useExpenses';
+import {
+  useRecurringTemplates,
+  type RecurringTemplate,
+} from './hooks/useRecurringTemplates';
 import type { ExpenseCategory, Transaction } from './types/expense';
 import {
   formatIDR,
   formatMonthLabelID,
   getCurrentMonthKey,
+  getMaxDayOfMonth,
+  shiftMonthKey,
 } from './utils/format';
 
 const THEME_STORAGE_KEY = 'kasbulanan_theme';
+const PRIVACY_STORAGE_KEY = 'kasbulanan_privacy';
+const LAST_BACKUP_STORAGE_KEY = 'kasbulanan_last_backup_at';
+
+function getInitialPrivacyMode(): boolean {
+  try {
+    return window.localStorage.getItem(PRIVACY_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function getInitialLastBackupAt(): number | null {
+  try {
+    const raw = window.localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function getInitialTheme(): 'light' | 'dark' {
   try {
@@ -38,6 +66,8 @@ function getInitialTheme(): 'light' | 'dark' {
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [isPrivacyMode, setIsPrivacyMode] = useState<boolean>(getInitialPrivacyMode);
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(getInitialLastBackupAt);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(getCurrentMonthKey);
   const [monthSlideDir, setMonthSlideDir] = useState<'next' | 'prev' | 'none'>('none');
   const [selectedCategory, setSelectedCategory] = useState<ExpenseCategory | 'ALL'>('ALL');
@@ -51,6 +81,7 @@ export default function App() {
     transactions,
     summary,
     monthlyTrend,
+    previousMonthBudget,
     storageError,
     totalStoredTransactions,
     addTransaction,
@@ -61,6 +92,13 @@ export default function App() {
     exportBackupJSON,
     importBackupJSON,
   } = useExpenses(selectedMonthKey);
+
+  const {
+    templates: recurringTemplates,
+    addTemplate: addRecurringTemplate,
+    deleteTemplate: deleteRecurringTemplate,
+    markAppliedForMonth,
+  } = useRecurringTemplates();
 
   const showToast = useCallback(
     (text: string, options?: { actionLabel?: string; onAction?: () => void }) => {
@@ -98,6 +136,14 @@ export default function App() {
       // Ignore storage write error for theme preference.
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PRIVACY_STORAGE_KEY, isPrivacyMode ? '1' : '0');
+    } catch {
+      // Ignore storage write error for privacy preference.
+    }
+  }, [isPrivacyMode]);
 
   const handleChangeMonth = useCallback(
     (nextMonthKey: string) => {
@@ -138,13 +184,43 @@ export default function App() {
   const handleExportCSV = (monthKey?: string) => {
     exportToCSV(monthKey);
     showToast(
-      `File CSV ${formatMonthLabelID(monthKey ?? selectedMonthKey)} diunduh.`
+      monthKey
+        ? `File CSV ${formatMonthLabelID(monthKey)} diunduh.`
+        : 'File CSV semua bulan berhasil diunduh.'
     );
   };
 
   const handleExportJSON = () => {
     exportBackupJSON();
+    const now = Date.now();
+    setLastBackupAt(now);
+    try {
+      window.localStorage.setItem(LAST_BACKUP_STORAGE_KEY, String(now));
+    } catch {
+      // Ignore storage write error for last backup timestamp.
+    }
     showToast('File backup JSON berhasil diunduh.');
+  };
+
+  const handleApplyRecurring = (items: RecurringTemplate[]) => {
+    if (items.length === 0) return;
+    const maxDay = getMaxDayOfMonth(selectedMonthKey);
+    for (const item of items) {
+      const dayStr = String(Math.min(item.dayOfMonth, maxDay)).padStart(2, '0');
+      addTransaction({
+        amount: item.amount,
+        category: item.category,
+        date: `${selectedMonthKey}-${dayStr}`,
+        note: item.note,
+      });
+    }
+    markAppliedForMonth(
+      items.map((i) => i.id),
+      selectedMonthKey
+    );
+    showToast(
+      `${items.length} tagihan rutin diterapkan ke ${formatMonthLabelID(selectedMonthKey)}.`
+    );
   };
 
   const handleSelectCategoryFromChart = (category: ExpenseCategory) => {
@@ -178,7 +254,7 @@ export default function App() {
     <div className="min-h-dvh text-[var(--ink-primary)]">
       {/* Header (solid for smooth mobile scroll & strict R-10 glass dose cap) */}
       <header className="sticky top-0 z-20 border-b border-[var(--border-ledger)]/60 bg-[var(--surface-page)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <h1 className="sr-only">KasBulanan</h1>
 
           <MonthSelector
@@ -188,7 +264,26 @@ export default function App() {
             onChangeMonth={handleChangeMonth}
           />
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPrivacyMode((prev) => !prev)}
+              aria-pressed={isPrivacyMode}
+              aria-label={
+                isPrivacyMode
+                  ? 'Tampilkan nominal pengeluaran'
+                  : 'Sembunyikan nominal pengeluaran'
+              }
+              title={isPrivacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+              className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
+            >
+              {isPrivacyMode ? (
+                <EyeOff className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+              ) : (
+                <Eye className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+              )}
+            </button>
+
             <InstallPwaButton
               onInstalled={() =>
                 showToast('KasBulanan berhasil dipasang di perangkat Anda.')
@@ -201,16 +296,16 @@ export default function App() {
               aria-label={
                 theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
               }
-              className="hover-lift group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
+              className="hover-lift group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
             >
               {theme === 'light' ? (
                 <Moon
-                  className="h-5 w-5 transition-transform duration-200 group-hover:-rotate-12"
+                  className="h-[18px] w-[18px] transition-transform duration-200 group-hover:-rotate-12 sm:h-5 sm:w-5"
                   aria-hidden="true"
                 />
               ) : (
                 <Sun
-                  className="h-5 w-5 transition-transform duration-200 group-hover:rotate-45"
+                  className="h-[18px] w-[18px] transition-transform duration-200 group-hover:rotate-45 sm:h-5 sm:w-5"
                   aria-hidden="true"
                 />
               )}
@@ -237,17 +332,26 @@ export default function App() {
             <div key={`summary-${selectedMonthKey}`} className={monthSlideClass}>
               <SummaryCards
                 summary={summary}
+                previousMonthBudget={previousMonthBudget}
                 totalStoredTransactions={totalStoredTransactions}
+                isPrivacyMode={isPrivacyMode}
                 onSaveBudget={handleSaveBudget}
                 onQuickAdd={handleQuickAddTrigger}
                 onExportCSV={() => handleExportCSV(selectedMonthKey)}
                 onExportJSON={handleExportJSON}
+                onPrevMonth={() =>
+                  handleChangeMonth(shiftMonthKey(selectedMonthKey, -1))
+                }
+                onNextMonth={() =>
+                  handleChangeMonth(shiftMonthKey(selectedMonthKey, 1))
+                }
               />
             </div>
 
             <MonthlyComparisonChart
               id="statistik"
               monthlyTrend={monthlyTrend}
+              isPrivacyMode={isPrivacyMode}
               onSelectMonth={handleChangeMonth}
             />
 
@@ -256,6 +360,7 @@ export default function App() {
                 breakdown={summary.byCategory}
                 totalSpent={summary.totalSpent}
                 selectedCategory={selectedCategory}
+                isPrivacyMode={isPrivacyMode}
                 onSelectCategory={handleSelectCategoryFromChart}
               />
             </div>
@@ -265,6 +370,7 @@ export default function App() {
                 monthKey={selectedMonthKey}
                 transactions={transactions}
                 selectedCategory={selectedCategory}
+                isPrivacyMode={isPrivacyMode}
                 onChangeCategory={setSelectedCategory}
                 onEdit={(tx) => {
                   setIsAddModalOpen(false);
@@ -278,11 +384,27 @@ export default function App() {
               />
             </div>
 
+            <RecurringSection
+              monthKey={selectedMonthKey}
+              templates={recurringTemplates}
+              isPrivacyMode={isPrivacyMode}
+              onAddTemplate={(input) => {
+                addRecurringTemplate(input);
+                showToast(`Template "${input.note}" ditambahkan.`);
+              }}
+              onDeleteTemplate={(id) => {
+                deleteRecurringTemplate(id);
+                showToast('Template tagihan rutin dihapus.');
+              }}
+              onApplyTemplates={handleApplyRecurring}
+            />
+
             <div id="data" className="scroll-mt-20">
               <DataActions
                 monthKey={selectedMonthKey}
                 monthTransactionCount={transactions.length}
                 totalStoredTransactions={totalStoredTransactions}
+                lastBackupAt={lastBackupAt}
                 onExportCSV={handleExportCSV}
                 onExportJSON={handleExportJSON}
                 onImportJSON={importBackupJSON}
@@ -304,6 +426,7 @@ export default function App() {
                 breakdown={summary.byCategory}
                 totalSpent={summary.totalSpent}
                 selectedCategory={selectedCategory}
+                isPrivacyMode={isPrivacyMode}
                 onSelectCategory={handleSelectCategoryFromChart}
               />
             </div>

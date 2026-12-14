@@ -1,12 +1,13 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { formatMonthLabelID } from '../utils/format';
+import { Clock, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { formatMonthLabelID, formatShortDateFromMs } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface DataActionsProps {
   monthKey: string;
   monthTransactionCount: number;
   totalStoredTransactions: number;
+  lastBackupAt: number | null;
   onExportCSV: (monthKey?: string) => void;
   onExportJSON: () => void;
   onImportJSON: (jsonString: string) => { success: boolean; error?: string };
@@ -16,6 +17,7 @@ export function DataActions({
   monthKey,
   monthTransactionCount,
   totalStoredTransactions,
+  lastBackupAt,
   onExportCSV,
   onExportJSON,
   onImportJSON,
@@ -108,6 +110,16 @@ export function DataActions({
 
         <button
           type="button"
+          onClick={() => onExportCSV()}
+          disabled={totalStoredTransactions === 0}
+          className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
+        >
+          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+          Ekspor CSV (Semua Bulan)
+        </button>
+
+        <button
+          type="button"
           onClick={onExportJSON}
           disabled={totalStoredTransactions === 0}
           className="hover-lift inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-45"
@@ -135,6 +147,18 @@ export function DataActions({
           {isReadingFile ? 'Membaca file...' : 'Pulihkan JSON'}
         </button>
       </div>
+
+      {lastBackupAt ? (
+        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          Backup terakhir: {formatShortDateFromMs(lastBackupAt)}
+        </p>
+      ) : totalStoredTransactions >= 5 ? (
+        <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#B45309] dark:text-[#FCD34D]">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          Belum pernah backup JSON. Disarankan mengunduh salinan secara berkala.
+        </p>
+      ) : null}
 
       {feedback && (
         <p

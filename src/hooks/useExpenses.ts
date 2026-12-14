@@ -277,10 +277,17 @@ export function useExpenses(selectedMonthKey: string) {
     }));
   }, [store.transactions, store.budgets, selectedMonthKey]);
 
+  const previousMonthBudget = useMemo<number | null>(() => {
+    const prevKey = shiftMonthKey(selectedMonthKey, -1);
+    const val = store.budgets[prevKey];
+    return typeof val === 'number' && val > 0 ? val : null;
+  }, [store.budgets, selectedMonthKey]);
+
   return {
     transactions,
     summary,
     monthlyTrend,
+    previousMonthBudget,
     storageError,
     totalStoredTransactions: store.transactions.length,
     addTransaction,

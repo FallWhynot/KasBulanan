@@ -10,11 +10,12 @@ import {
 } from 'recharts';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { MonthlyTrendPoint } from '../hooks/useExpenses';
-import { formatIDR, formatMonthLabelID } from '../utils/format';
+import { formatIDRMasked, formatMonthLabelID } from '../utils/format';
 
 interface MonthlyComparisonChartProps {
   id?: string;
   monthlyTrend: MonthlyTrendPoint[];
+  isPrivacyMode?: boolean;
   onSelectMonth: (monthKey: string) => void;
 }
 
@@ -32,6 +33,7 @@ function formatCompactAxis(value: number): string {
 export function MonthlyComparisonChart({
   id,
   monthlyTrend,
+  isPrivacyMode = false,
   onSelectMonth,
 }: MonthlyComparisonChartProps) {
   const hasAnyData = monthlyTrend.some((point) => point.total > 0 || point.budget > 0);
@@ -117,7 +119,7 @@ export function MonthlyComparisonChart({
                 Total 6 bulan
               </span>
               <span className="mt-0.5 block text-sm font-bold text-[var(--ink-primary)] tabular-nums">
-                {formatIDR(sixMonthTotal)}
+                {formatIDRMasked(sixMonthTotal, isPrivacyMode)}
               </span>
             </div>
             <div>
@@ -125,7 +127,7 @@ export function MonthlyComparisonChart({
                 Rata-rata bulan aktif
               </span>
               <span className="mt-0.5 block text-sm font-bold text-[var(--ink-primary)] tabular-nums">
-                {formatIDR(avgPerActiveMonth)}
+                {formatIDRMasked(avgPerActiveMonth, isPrivacyMode)}
               </span>
             </div>
           </div>
@@ -151,13 +153,15 @@ export function MonthlyComparisonChart({
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={formatCompactAxis}
+                  tickFormatter={(v: number) =>
+                    isPrivacyMode ? '•••' : formatCompactAxis(v)
+                  }
                   tick={{ fill: 'var(--ink-secondary)', fontSize: 11 }}
                 />
                 <Tooltip
                   cursor={{ fill: 'var(--surface-subtle)', opacity: 0.6 }}
                   formatter={(value: number, name: string) => [
-                    formatIDR(value),
+                    formatIDRMasked(value, isPrivacyMode),
                     name === 'budget' ? 'Batas Anggaran' : 'Pengeluaran',
                   ]}
                   labelFormatter={(_label, payload) => {

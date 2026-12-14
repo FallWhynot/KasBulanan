@@ -87,9 +87,9 @@ export function InstallPwaButton({ onInstalled }: InstallPwaButtonProps) {
         onClick={handleInstallClick}
         aria-label="Pasang aplikasi ke HP"
         title="Pasang aplikasi ke HP"
-        className="hover-lift inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
+        className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
       >
-        <Download className="h-5 w-5" aria-hidden="true" />
+        <Download className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
       </button>
 
       <dialog

@@ -1,12 +1,13 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { CATEGORY_META } from '../constants/categories';
 import type { CategoryBreakdown, ExpenseCategory } from '../types/expense';
-import { formatIDR } from '../utils/format';
+import { formatIDRMasked } from '../utils/format';
 
 interface CategoryChartProps {
   breakdown: CategoryBreakdown[];
   totalSpent: number;
   selectedCategory?: ExpenseCategory | 'ALL';
+  isPrivacyMode?: boolean;
   onSelectCategory?: (category: ExpenseCategory) => void;
 }
 
@@ -14,6 +15,7 @@ export function CategoryChart({
   breakdown,
   totalSpent,
   selectedCategory = 'ALL',
+  isPrivacyMode = false,
   onSelectCategory,
 }: CategoryChartProps) {
   return (
@@ -74,7 +76,10 @@ export function CategoryChart({
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => [formatIDR(value), 'Total']}
+                  formatter={(value: number) => [
+                    formatIDRMasked(value, isPrivacyMode),
+                    'Total',
+                  ]}
                   contentStyle={{
                     backgroundColor: 'var(--surface-card)',
                     borderColor: 'var(--border-ledger)',
@@ -91,7 +96,7 @@ export function CategoryChart({
                 Total
               </span>
               <span className="mt-0.5 text-sm font-bold text-[var(--ink-primary)] tabular-nums">
-                {formatIDR(totalSpent)}
+                {formatIDRMasked(totalSpent, isPrivacyMode)}
               </span>
             </div>
           </div>
@@ -131,7 +136,7 @@ export function CategoryChart({
                       </div>
                     </div>
                     <span className="shrink-0 text-xs font-bold text-[var(--ink-primary)] tabular-nums sm:text-sm">
-                      {formatIDR(item.total)}
+                      {formatIDRMasked(item.total, isPrivacyMode)}
                     </span>
                   </button>
                 </li>

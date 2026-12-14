@@ -29,6 +29,11 @@ export function formatIDR(amount: number): string {
   return idrFormatter.format(safe);
 }
 
+export function formatIDRMasked(amount: number, masked = false): string {
+  if (masked) return 'Rp ••••••';
+  return formatIDR(amount);
+}
+
 export function formatPlainNumberID(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) return '';
   return plainNumberFormatter.format(Math.round(amount));
@@ -108,4 +113,33 @@ export function getDaysElapsedForMonth(monthKey: string): number {
     return Math.max(1, now.getDate());
   }
   return new Date(year, month, 0).getDate();
+}
+
+export function getRemainingDaysForMonth(monthKey: string): number | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const now = new Date();
+  if (year !== now.getFullYear() || month !== now.getMonth() + 1) {
+    return null;
+  }
+  const totalDays = new Date(year, month, 0).getDate();
+  return Math.max(1, totalDays - now.getDate() + 1);
+}
+
+export function getMaxDayOfMonth(monthKey: string): number {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return 28;
+  return new Date(Number(match[1]), Number(match[2]), 0).getDate();
+}
+
+export function formatShortDateFromMs(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
 }

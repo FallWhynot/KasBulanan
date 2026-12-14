@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import {
   Check,
+  Copy,
   Download,
   FileSpreadsheet,
   Pencil,
@@ -10,19 +11,24 @@ import {
 } from 'lucide-react';
 import type { MonthlySummary } from '../types/expense';
 import {
-  formatIDR,
+  formatIDRMasked,
   formatMonthLabelID,
   formatPlainNumberID,
+  getRemainingDaysForMonth,
   parseIDRDigits,
 } from '../utils/format';
 
 interface SummaryCardsProps {
   summary: MonthlySummary;
+  previousMonthBudget: number | null;
   totalStoredTransactions: number;
+  isPrivacyMode: boolean;
   onSaveBudget: (monthKey: string, limit: number) => void;
   onQuickAdd: () => void;
   onExportCSV: () => void;
   onExportJSON: () => void;
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
 }
 
 type BudgetStatus = 'unset' | 'safe' | 'warning' | 'over';
@@ -36,16 +42,42 @@ function getBudgetStatus(summary: MonthlySummary): BudgetStatus {
 
 export function SummaryCards({
   summary,
+  previousMonthBudget,
   totalStoredTransactions,
+  isPrivacyMode,
   onSaveBudget,
   onQuickAdd,
   onExportCSV,
   onExportJSON,
+  onPrevMonth,
+  onNextMonth,
 }: SummaryCardsProps) {
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState('');
   const [budgetError, setBudgetError] = useState<string | null>(null);
   const budgetInputRef = useRef<HTMLInputElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const touch = e.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0) {
+      onNextMonth?.();
+    } else {
+      onPrevMonth?.();
+    }
+  };
 
   useEffect(() => {
     setIsEditingBudget(false);
@@ -99,18 +131,29 @@ export function SummaryCards({
   };
 
   const clampedBarPercent = Math.min(100, Math.max(0, summary.usagePercentage));
+  const remainingDays = getRemainingDaysForMonth(summary.monthKey);
+  const safeDailyBudget =
+    remainingDays !== null &&
+    summary.remainingBudget !== null &&
+    summary.remainingBudget > 0
+      ? Math.floor(summary.remainingBudget / remainingDays)
+      : null;
 
   return (
     <section id="beranda" aria-label="Ringkasan pengeluaran bulanan" className="scroll-mt-20">
-      {/* FlexiPay + Supay Hero Card with Integrated Glass Quick-Action Dock */}
-      <div className="hero-wallet-surface relative overflow-hidden rounded-3xl p-5 text-white shadow-sm sm:p-7">
+      {/* FlexiPay + Supay Hero Card with Integrated Glass Quick-Action Dock & Mobile Swipe */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="hero-wallet-surface relative overflow-hidden rounded-3xl p-5 text-white shadow-sm sm:p-7"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-white/85 sm:text-sm">
               Total pengeluaran {formatMonthLabelID(summary.monthKey)}
             </p>
             <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
-              {formatIDR(summary.totalSpent)}
+              {formatIDRMasked(summary.totalSpent, isPrivacyMode)}
             </p>
           </div>
 
@@ -133,7 +176,7 @@ export function SummaryCards({
               Rata-rata per hari
             </span>
             <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
-              {formatIDR(summary.dailyAverage)}
+              {formatIDRMasked(summary.dailyAverage, isPrivacyMode)}
             </span>
           </div>
 
@@ -185,8 +228,8 @@ export function SummaryCards({
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="text-[11px] font-semibold text-white sm:text-xs">
-                Ekspor CSV
+              <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
+                <span className="hidden sm:inline">Ekspor </span>CSV
               </span>
             </button>
 
@@ -216,21 +259,34 @@ export function SummaryCards({
             </p>
             <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums">
               {summary.budgetLimit !== null
-                ? formatIDR(summary.budgetLimit)
+                ? formatIDRMasked(summary.budgetLimit, isPrivacyMode)
                 : 'Belum diatur'}
             </p>
           </div>
 
           {!isEditingBudget && (
-            <button
-              type="button"
-              onClick={startEditBudget}
-              aria-label="Ubah batas anggaran bulanan"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              {summary.budgetLimit !== null ? 'Ubah Batas' : 'Atur Batas'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {summary.budgetLimit === null && previousMonthBudget !== null && (
+                <button
+                  type="button"
+                  onClick={() => onSaveBudget(summary.monthKey, previousMonthBudget)}
+                  className="hover-lift inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 text-xs font-semibold text-[var(--accent-ink)] hover:opacity-90"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Salin bulan lalu ({formatIDRMasked(previousMonthBudget, isPrivacyMode)})
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={startEditBudget}
+                aria-label="Ubah batas anggaran bulanan"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                {summary.budgetLimit !== null ? 'Ubah Batas' : 'Atur Batas'}
+              </button>
+            </div>
           )}
         </div>
 
@@ -297,8 +353,8 @@ export function SummaryCards({
             {summary.budgetLimit !== null ? (
               <span className="font-bold text-[var(--ink-primary)] tabular-nums">
                 {summary.remainingBudget !== null && summary.remainingBudget >= 0
-                  ? `Sisa ${formatIDR(summary.remainingBudget)}`
-                  : `Lebih ${formatIDR(Math.abs(summary.remainingBudget ?? 0))}`}
+                  ? `Sisa ${formatIDRMasked(summary.remainingBudget, isPrivacyMode)}`
+                  : `Lebih ${formatIDRMasked(Math.abs(summary.remainingBudget ?? 0), isPrivacyMode)}`}
               </span>
             ) : (
               <span className="text-xs text-[var(--ink-secondary)]">
@@ -323,6 +379,16 @@ export function SummaryCards({
               }}
             />
           </div>
+
+          {safeDailyBudget !== null && remainingDays !== null && (
+            <p className="mt-2.5 text-xs text-[var(--ink-secondary)] tabular-nums">
+              Batas aman harian:{' '}
+              <strong className="font-semibold text-[var(--ink-primary)]">
+                {formatIDRMasked(safeDailyBudget, isPrivacyMode)}/hari
+              </strong>{' '}
+              untuk {remainingDays} hari tersisa
+            </p>
+          )}
         </div>
       </div>
     </section>
