@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Check,
+  Download,
+  FileSpreadsheet,
+  Pencil,
+  Plus,
+  Target,
+  X,
+} from 'lucide-react';
+import type { MonthlySummary } from '../types/expense';
+import {
+  formatIDR,
+  formatMonthLabelID,
+  formatPlainNumberID,
+  parseIDRDigits,
+} from '../utils/format';
+
+interface SummaryCardsProps {
+  summary: MonthlySummary;
+  totalStoredTransactions: number;
+  onSaveBudget: (monthKey: string, limit: number) => void;
+  onQuickAdd: () => void;
+  onExportCSV: () => void;
+  onExportJSON: () => void;
+}
+
+type BudgetStatus = 'unset' | 'safe' | 'warning' | 'over';
+
+function getBudgetStatus(summary: MonthlySummary): BudgetStatus {
+  if (summary.budgetLimit === null || summary.budgetLimit <= 0) return 'unset';
+  if (summary.usagePercentage >= 100) return 'over';
+  if (summary.usagePercentage >= 75) return 'warning';
+  return 'safe';
+}
+
+export function SummaryCards({
+  summary,
+  totalStoredTransactions,
+  onSaveBudget,
+  onQuickAdd,
+  onExportCSV,
+  onExportJSON,
+}: SummaryCardsProps) {
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState('');
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+  const budgetInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setIsEditingBudget(false);
+    setBudgetError(null);
+  }, [summary.monthKey]);
+
+  const status = getBudgetStatus(summary);
+
+  const statusMeta = {
+    unset: {
+      label: 'Belum diatur',
+      heroBadgeClass: 'bg-white/15 text-white border-white/25',
+      barClass: 'bg-[var(--accent-primary)]',
+    },
+    safe: {
+      label: 'Aman',
+      heroBadgeClass: 'bg-[#064E3B]/90 text-[#A7F3D0] border-[#34D399]/40',
+      barClass: 'bg-emerald-600 dark:bg-emerald-500',
+    },
+    warning: {
+      label: 'Waspada',
+      heroBadgeClass: 'bg-[#78350F]/90 text-[#FDE68A] border-[#FBBF24]/45',
+      barClass: 'bg-amber-500 dark:bg-amber-400',
+    },
+    over: {
+      label: 'Melebihi Batas',
+      heroBadgeClass: 'bg-[#881337]/90 text-[#FECDD3] border-[#FB7185]/45',
+      barClass: 'bg-rose-600 dark:bg-rose-500',
+    },
+  }[status];
+
+  const startEditBudget = () => {
+    setBudgetDraft(
+      summary.budgetLimit ? formatPlainNumberID(summary.budgetLimit) : ''
+    );
+    setBudgetError(null);
+    setIsEditingBudget(true);
+    window.setTimeout(() => budgetInputRef.current?.focus(), 0);
+  };
+
+  const handleSubmitBudget = (e: FormEvent) => {
+    e.preventDefault();
+    const numeric = parseIDRDigits(budgetDraft);
+    if (budgetDraft.trim() !== '' && numeric <= 0) {
+      setBudgetError('Masukkan nominal anggaran yang valid.');
+      return;
+    }
+    onSaveBudget(summary.monthKey, numeric);
+    setIsEditingBudget(false);
+    setBudgetError(null);
+  };
+
+  const clampedBarPercent = Math.min(100, Math.max(0, summary.usagePercentage));
+
+  return (
+    <section id="beranda" aria-label="Ringkasan pengeluaran bulanan" className="scroll-mt-20">
+      {/* FlexiPay + Supay Hero Card with Integrated Glass Quick-Action Dock */}
+      <div className="hero-wallet-surface relative overflow-hidden rounded-3xl p-5 text-white shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-white/85 sm:text-sm">
+              Total pengeluaran {formatMonthLabelID(summary.monthKey)}
+            </p>
+            <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
+              {formatIDR(summary.totalSpent)}
+            </p>
+          </div>
+
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.heroBadgeClass}`}
+          >
+            {statusMeta.label}
+            {summary.budgetLimit !== null && (
+              <span className="ml-1.5 tabular-nums">
+                ({summary.usagePercentage.toFixed(1)}%)
+              </span>
+            )}
+          </span>
+        </div>
+
+        {/* Compact glass secondary metrics inside hero */}
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
+            <span className="block text-[11px] font-medium text-white/85">
+              Rata-rata per hari
+            </span>
+            <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
+              {formatIDR(summary.dailyAverage)}
+            </span>
+          </div>
+
+          <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
+            <span className="block text-[11px] font-medium text-white/85">
+              Jumlah transaksi
+            </span>
+            <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
+              {summary.transactionCount} transaksi
+            </span>
+          </div>
+        </div>
+
+        {/* Unified Glass Quick-Action Dock cleanly nested inside Hero (no overlap seam) */}
+        <div className="mt-5 rounded-2xl border border-white/20 bg-white/12 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] backdrop-blur-md">
+          <div className="grid grid-cols-4 gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={onQuickAdd}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold text-white sm:text-xs">
+                Catat
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={startEditBudget}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                <Target className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold text-white sm:text-xs">
+                Anggaran
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportCSV}
+              disabled={summary.transactionCount === 0}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18 disabled:opacity-45"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold text-white sm:text-xs">
+                Ekspor CSV
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportJSON}
+              disabled={totalStoredTransactions === 0}
+              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18 disabled:opacity-45"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold text-white sm:text-xs">
+                Backup
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Flowing Monthly Budget Strip (no outer box) */}
+      <div className="mt-6 border-b border-[var(--border-ledger)]/70 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium text-[var(--ink-secondary)]">
+              Batas anggaran bulanan
+            </p>
+            <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums">
+              {summary.budgetLimit !== null
+                ? formatIDR(summary.budgetLimit)
+                : 'Belum diatur'}
+            </p>
+          </div>
+
+          {!isEditingBudget && (
+            <button
+              type="button"
+              onClick={startEditBudget}
+              aria-label="Ubah batas anggaran bulanan"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              {summary.budgetLimit !== null ? 'Ubah Batas' : 'Atur Batas'}
+            </button>
+          )}
+        </div>
+
+        {isEditingBudget && (
+          <form onSubmit={handleSubmitBudget} className="mt-3 space-y-2">
+            <label htmlFor="monthly-budget-input" className="sr-only">
+              Nominal batas anggaran bulanan (Rupiah)
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--ink-secondary)]">
+                  Rp
+                </span>
+                <input
+                  ref={budgetInputRef}
+                  id="monthly-budget-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={budgetDraft}
+                  onChange={(e) => {
+                    const digits = parseIDRDigits(e.target.value);
+                    setBudgetDraft(digits > 0 ? formatPlainNumberID(digits) : '');
+                    setBudgetError(null);
+                  }}
+                  placeholder="3.000.000"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] pl-9 pr-3 text-sm font-bold text-[var(--ink-primary)] tabular-nums"
+                />
+              </div>
+              <button
+                type="submit"
+                aria-label="Simpan batas anggaran"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-hover)]"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingBudget(false);
+                  setBudgetError(null);
+                }}
+                aria-label="Batal ubah batas anggaran"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-ledger)]/60"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            {budgetError && (
+              <p className="text-xs font-medium text-[#BE123C] dark:text-[#FDA4AF]">
+                {budgetError}
+              </p>
+            )}
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              Kosongkan lalu simpan untuk menghapus batas anggaran.
+            </p>
+          </form>
+        )}
+
+        <div className="mt-3.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+            <span className="font-medium text-[var(--ink-secondary)]">
+              Progres pemakaian
+            </span>
+            {summary.budgetLimit !== null ? (
+              <span className="font-bold text-[var(--ink-primary)] tabular-nums">
+                {summary.remainingBudget !== null && summary.remainingBudget >= 0
+                  ? `Sisa ${formatIDR(summary.remainingBudget)}`
+                  : `Lebih ${formatIDR(Math.abs(summary.remainingBudget ?? 0))}`}
+              </span>
+            ) : (
+              <span className="text-xs text-[var(--ink-secondary)]">
+                Atur batas agar sisa dana terpantau
+              </span>
+            )}
+          </div>
+
+          <div
+            role="progressbar"
+            aria-label="Persentase pemakaian anggaran bulanan"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(clampedBarPercent)}
+            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
+          >
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${statusMeta.barClass}`}
+              style={{
+                width:
+                  summary.budgetLimit !== null ? `${clampedBarPercent}%` : '0%',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

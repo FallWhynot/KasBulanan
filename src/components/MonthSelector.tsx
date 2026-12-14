@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  formatMonthLabelID,
+  getCurrentMonthKey,
+  shiftMonthKey,
+} from '../utils/format';
+import { CalendarPicker } from './CalendarPicker';
+
+interface MonthSelectorProps {
+  selectedMonthKey: string;
+  slideDirection?: 'next' | 'prev' | 'none';
+  highlightedDates?: Set<string>;
+  onChangeMonth: (monthKey: string) => void;
+}
+
+export function MonthSelector({
+  selectedMonthKey,
+  slideDirection = 'none',
+  highlightedDates,
+  onChangeMonth,
+}: MonthSelectorProps) {
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const currentMonthKey = getCurrentMonthKey();
+  const isCurrentMonth = selectedMonthKey === currentMonthKey;
+
+  const [monthName, yearLabel] = formatMonthLabelID(selectedMonthKey).split(' ');
+  const slideClass =
+    slideDirection === 'next'
+      ? 'animate-slide-next'
+      : slideDirection === 'prev'
+        ? 'animate-slide-prev'
+        : '';
+
+  return (
+    <section
+      aria-label="Pemilih bulan"
+      className="flex flex-1 flex-wrap items-center justify-between gap-2.5"
+    >
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={() => onChangeMonth(shiftMonthKey(selectedMonthKey, -1))}
+          aria-label="Bulan sebelumnya"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98]"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsCalendarOpen(true)}
+          aria-label={`Buka kalender, periode saat ini ${formatMonthLabelID(selectedMonthKey)}`}
+          className="min-w-[138px] overflow-hidden rounded-2xl px-3 py-1 text-center transition-colors hover:bg-[var(--surface-subtle)] sm:min-w-[172px]"
+        >
+          <span key={selectedMonthKey} className={`block ${slideClass}`}>
+            <span className="font-ledger block text-lg font-bold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-xl">
+              {monthName}
+            </span>
+            {yearLabel && (
+              <span className="block text-[11px] font-semibold text-[var(--ink-secondary)] tabular-nums">
+                {yearLabel}
+              </span>
+            )}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeMonth(shiftMonthKey(selectedMonthKey, 1))}
+          aria-label="Bulan berikutnya"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98]"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {!isCurrentMonth && (
+          <button
+            type="button"
+            onClick={() => onChangeMonth(currentMonthKey)}
+            className="min-h-[44px] rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98] sm:text-sm"
+          >
+            Bulan ini
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setIsCalendarOpen(true)}
+          aria-label="Buka kalender periode"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] active:scale-[0.98]"
+        >
+          <Calendar className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <CalendarPicker
+        open={isCalendarOpen}
+        mode="month"
+        value={selectedMonthKey}
+        highlightedDates={highlightedDates}
+        onSelect={onChangeMonth}
+        onClose={() => setIsCalendarOpen(false)}
+      />
+    </section>
+  );
+}
