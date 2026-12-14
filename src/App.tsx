@@ -3,6 +3,7 @@ import { AlertCircle, Moon, Sun } from 'lucide-react';
 import { CategoryChart } from './components/CategoryChart';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DataActions } from './components/DataActions';
+import { InstallPwaButton } from './components/InstallPwaButton';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { MonthSelector } from './components/MonthSelector';
 import { MonthlyComparisonChart } from './components/MonthlyComparisonChart';
@@ -83,6 +84,13 @@ export default function App() {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
+    }
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        theme === 'dark' ? '#0b0a0d' : '#f6f7fb'
+      );
     }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -180,26 +188,34 @@ export default function App() {
             onChangeMonth={handleChangeMonth}
           />
 
-          <button
-            type="button"
-            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-            aria-label={
-              theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
-            }
-            className="hover-lift group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
-          >
-            {theme === 'light' ? (
-              <Moon
-                className="h-5 w-5 transition-transform duration-200 group-hover:-rotate-12"
-                aria-hidden="true"
-              />
-            ) : (
-              <Sun
-                className="h-5 w-5 transition-transform duration-200 group-hover:rotate-45"
-                aria-hidden="true"
-              />
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <InstallPwaButton
+              onInstalled={() =>
+                showToast('KasBulanan berhasil dipasang di perangkat Anda.')
+              }
+            />
+
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              aria-label={
+                theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
+              }
+              className="hover-lift group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
+            >
+              {theme === 'light' ? (
+                <Moon
+                  className="h-5 w-5 transition-transform duration-200 group-hover:-rotate-12"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Sun
+                  className="h-5 w-5 transition-transform duration-200 group-hover:rotate-45"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
