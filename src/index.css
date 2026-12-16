@@ -25,6 +25,14 @@
     --chart-cat-5: #4f46e5;
     --chart-cat-6: #059669;
     --chart-cat-7: #64748b;
+    --chart-bar-active-start: #5e17eb;
+    --chart-bar-active-end: #2e0d72;
+    --chart-bar-muted-start: rgba(91, 33, 182, 0.36);
+    --chart-bar-muted-end: rgba(91, 33, 182, 0.16);
+    --chart-bar-over-start: #e11d48;
+    --chart-bar-over-end: #9f1239;
+    --chart-budget-line: #d97706;
+    --chart-avg-line: rgba(83, 80, 102, 0.55);
     color-scheme: light;
   }
 
@@ -50,6 +58,14 @@
     --chart-cat-5: #f97316;
     --chart-cat-6: #10b981;
     --chart-cat-7: #94a3b8;
+    --chart-bar-active-start: #fb7185;
+    --chart-bar-active-end: #9e0e2c;
+    --chart-bar-muted-start: rgba(251, 113, 133, 0.34);
+    --chart-bar-muted-end: rgba(200, 16, 46, 0.14);
+    --chart-bar-over-start: #f43f5e;
+    --chart-bar-over-end: #881337;
+    --chart-budget-line: #fbbf24;
+    --chart-avg-line: rgba(181, 174, 179, 0.45);
     color-scheme: dark;
   }
 

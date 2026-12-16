@@ -153,14 +153,35 @@ export function usePwaUpdater(): PwaUpdaterState {
 
   const applyUpdate = useCallback(async () => {
     setIsUpdating(true);
+    let reloaded = false;
+    const doReload = () => {
+      if (reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', doReload, {
+        once: true,
+      });
+    }
+
+    const fallbackTimer = window.setTimeout(doReload, 1800);
+
     try {
+      const reg = registrationRef.current;
+      if (reg?.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
       if (updateSWRef.current) {
         await updateSWRef.current(true);
       } else {
-        window.location.reload();
+        window.clearTimeout(fallbackTimer);
+        doReload();
       }
     } catch {
-      window.location.reload();
+      window.clearTimeout(fallbackTimer);
+      doReload();
     }
   }, []);
 
