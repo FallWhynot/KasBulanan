@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Clock, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
+import {
+  Clock,
+  Download,
+  FileSpreadsheet,
+  RefreshCw,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { PwaUpdaterState } from '../hooks/usePwaUpdater';
 import { formatMonthLabelID, formatShortDateFromMs } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -10,6 +18,7 @@ interface DataActionsProps {
   monthTransactionCount: number;
   totalStoredTransactions: number;
   lastBackupAt: number | null;
+  updater: PwaUpdaterState;
   onExportCSV: (monthKey?: string) => void;
   onExportJSON: () => void;
   onImportJSON: (jsonString: string) => { success: boolean; error?: string };
@@ -22,6 +31,7 @@ export function DataActions({
   monthTransactionCount,
   totalStoredTransactions,
   lastBackupAt,
+  updater,
   onExportCSV,
   onExportJSON,
   onImportJSON,
@@ -219,6 +229,62 @@ export function DataActions({
               {feedback.message}
             </p>
           )}
+
+          {/* In-App PWA Auto-Updater */}
+          <div className="mt-5 border-t border-[var(--border-ledger)]/70 pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-[var(--ink-primary)]">
+                  Pembaruan aplikasi
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                  KasBulanan v{updater.appVersion}
+                  {updater.needRefresh && ' · Versi baru siap dipasang'}
+                  {!updater.needRefresh &&
+                    updater.checkStatus === 'up-to-date' &&
+                    ' · Sudah versi terbaru'}
+                  {!updater.needRefresh &&
+                    updater.checkStatus === 'offline' &&
+                    ' · Sedang offline'}
+                </p>
+              </div>
+
+              {updater.needRefresh ? (
+                <button
+                  type="button"
+                  onClick={() => void updater.applyUpdate()}
+                  disabled={updater.isUpdating}
+                  className="hover-lift inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 text-xs font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${updater.isUpdating ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  {updater.isUpdating ? 'Memperbarui...' : 'Perbarui Sekarang'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void updater.checkForUpdate()}
+                  disabled={updater.checkStatus === 'checking'}
+                  className="hover-lift inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${
+                      updater.checkStatus === 'checking' ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {updater.checkStatus === 'checking'
+                    ? 'Memeriksa...'
+                    : 'Periksa Pembaruan'}
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] text-[var(--ink-secondary)]">
+              Aplikasi memeriksa pembaruan otomatis setiap kali dibuka kembali saat terhubung internet.
+            </p>
+          </div>
         </div>
       </dialog>
 

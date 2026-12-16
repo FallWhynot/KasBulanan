@@ -15,7 +15,9 @@ import {
   type TransactionFormValues,
 } from './components/TransactionForm';
 import { TransactionList } from './components/TransactionList';
+import { UpdateBanner } from './components/UpdateBanner';
 import { useExpenses } from './hooks/useExpenses';
+import { usePwaUpdater } from './hooks/usePwaUpdater';
 import {
   useRecurringTemplates,
   type RecurringTemplate,
@@ -100,6 +102,17 @@ export default function App() {
     deleteTemplate: deleteRecurringTemplate,
     markAppliedForMonth,
   } = useRecurringTemplates();
+
+  const pwaUpdater = usePwaUpdater();
+
+  useEffect(() => {
+    if (pwaUpdater.offlineReady) {
+      setToast({
+        id: Date.now(),
+        text: 'KasBulanan siap digunakan 100% offline.',
+      });
+    }
+  }, [pwaUpdater.offlineReady]);
 
   const showToast = useCallback(
     (text: string, options?: { actionLabel?: string; onAction?: () => void }) => {
@@ -300,11 +313,25 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsDataModalOpen(true)}
-              aria-label="Ekspor dan cadangan data"
-              title="Ekspor & cadangan data"
-              className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
+              aria-label={
+                pwaUpdater.needRefresh
+                  ? 'Ekspor data dan pembaruan aplikasi tersedia'
+                  : 'Ekspor dan cadangan data'
+              }
+              title={
+                pwaUpdater.needRefresh
+                  ? 'Pembaruan aplikasi tersedia'
+                  : 'Ekspor & cadangan data'
+              }
+              className="hover-lift relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
             >
               <Settings className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+              {pwaUpdater.needRefresh && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--surface-page)]"
+                />
+              )}
             </button>
 
             <button
@@ -463,6 +490,14 @@ export default function App() {
       {/* Global Toast Feedback & Undo Delete */}
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
+      {/* In-App PWA Update Notification Banner */}
+      <UpdateBanner
+        visible={pwaUpdater.needRefresh && !pwaUpdater.isDismissed}
+        isUpdating={pwaUpdater.isUpdating}
+        onUpdate={() => void pwaUpdater.applyUpdate()}
+        onDismiss={pwaUpdater.dismissBanner}
+      />
+
       {/* Add / Edit Modal Dialog */}
       <TransactionForm
         mode="modal"
@@ -484,6 +519,7 @@ export default function App() {
         monthTransactionCount={transactions.length}
         totalStoredTransactions={totalStoredTransactions}
         lastBackupAt={lastBackupAt}
+        updater={pwaUpdater}
         onExportCSV={handleExportCSV}
         onExportJSON={handleExportJSON}
         onImportJSON={importBackupJSON}

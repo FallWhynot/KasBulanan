@@ -3,12 +3,18 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const APP_VERSION = '1.1.0';
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const base = env.VITE_BASE_PATH || '/';
 
   return {
     base,
+    define: {
+      __APP_VERSION__: JSON.stringify(APP_VERSION),
+      __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
     build: {
       rollupOptions: {
         output: {
@@ -30,7 +36,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: [
           'favicon.svg',
           'apple-touch-icon.png',
@@ -71,6 +77,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
           runtimeCaching: [
             {
