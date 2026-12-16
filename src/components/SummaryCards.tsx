@@ -385,6 +385,16 @@ export function SummaryCards({
               untuk {remainingDays} hari tersisa
             </p>
           )}
+
+          {summary.byCategory[0] && (
+            <p className="mt-1.5 text-xs text-[var(--ink-secondary)] tabular-nums">
+              Pos terbesar bulan ini:{' '}
+              <strong className="font-semibold text-[var(--ink-primary)]">
+                {summary.byCategory[0].category}
+              </strong>{' '}
+              ({summary.byCategory[0].percentage.toFixed(1)}%)
+            </p>
+          )}
         </div>
       </div>
     </section>

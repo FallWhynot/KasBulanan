@@ -127,7 +127,7 @@ export function DataActions({
           pointerDownOnBackdropRef.current = false;
         }}
         aria-labelledby="data-actions-title"
-        className="m-auto w-[min(92vw,460px)] rounded-3xl border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 text-[var(--ink-primary)] shadow-2xl"
+        className="dialog-bottom-sheet mb-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-3xl rounded-b-none border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 pb-[env(safe-area-inset-bottom)] text-[var(--ink-primary)] shadow-2xl sm:m-auto sm:w-[min(92vw,460px)] sm:rounded-3xl sm:pb-0"
       >
         <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">

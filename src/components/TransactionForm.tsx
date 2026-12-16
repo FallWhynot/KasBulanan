@@ -32,8 +32,15 @@ interface TransactionFormProps {
   activeMonthKey: string;
   editingTransaction?: Transaction | null;
   focusTrigger?: number;
+  recentNotes?: string[];
   onSubmit: (values: TransactionFormValues) => void;
   onClose?: () => void;
+}
+
+function triggerLightHaptic(): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(8);
+  }
 }
 
 function getDefaultDateForMonth(monthKey: string): string {
@@ -56,6 +63,7 @@ export function TransactionForm({
   activeMonthKey,
   editingTransaction = null,
   focusTrigger = 0,
+  recentNotes = [],
   onSubmit,
   onClose,
 }: TransactionFormProps) {
@@ -163,6 +171,7 @@ export function TransactionForm({
     const next = currentNumericAmount + delta;
     setAmountText(formatPlainNumberID(next));
     if (amountError) setAmountError(null);
+    triggerLightHaptic();
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -197,6 +206,7 @@ export function TransactionForm({
       date,
       note: note.trim(),
     });
+    triggerLightHaptic();
 
     if (mode === 'panel') {
       setAmountText('');
@@ -377,6 +387,27 @@ export function TransactionForm({
             placeholder="Kopi, bensin, listrik..."
             className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] px-3.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
           />
+          {recentNotes.length > 0 && (
+            <div
+              className="mt-2 flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Saran catatan terbaru"
+            >
+              {recentNotes.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => {
+                    setNote(suggestion);
+                    triggerLightHaptic();
+                  }}
+                  className="min-h-[28px] max-w-[140px] truncate rounded-full bg-[var(--surface-subtle)] px-2.5 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)]"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -446,7 +477,7 @@ export function TransactionForm({
           if (e.target !== e.currentTarget) return;
           onClose?.();
         }}
-        className="m-auto w-[min(94vw,470px)] rounded-2xl border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 text-[var(--ink-primary)] shadow-xl"
+        className="dialog-bottom-sheet mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl rounded-b-none border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 pb-[env(safe-area-inset-bottom)] text-[var(--ink-primary)] shadow-xl sm:m-auto sm:max-h-[90dvh] sm:w-[min(94vw,470px)] sm:rounded-3xl sm:pb-0"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-ledger)] px-5 py-4">
           <h2

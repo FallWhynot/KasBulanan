@@ -200,17 +200,17 @@ export function CalendarPicker({
         e.stopPropagation();
         onClose();
       }}
-      className="m-auto w-[min(92vw,360px)] rounded-3xl border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 text-[var(--ink-primary)] shadow-2xl"
+      className="dialog-bottom-sheet mb-0 mt-auto w-full max-w-none rounded-t-3xl rounded-b-none border border-[var(--border-ledger)] bg-[var(--surface-card)] p-0 pb-[env(safe-area-inset-bottom)] text-[var(--ink-primary)] shadow-2xl sm:m-auto sm:w-[min(92vw,360px)] sm:rounded-3xl sm:pb-0"
     >
       <div className="p-5 sm:p-6">
         {/* Top bar: title + pill view switcher + close */}
         <div className="flex items-center justify-between gap-2">
-          <h1
+          <h2
             id={titleId}
             className="text-sm font-bold text-[var(--ink-primary)]"
           >
             Kalender
-          </h1>
+          </h2>
 
           <div
             role="tablist"

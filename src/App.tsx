@@ -85,6 +85,7 @@ export default function App() {
     summary,
     monthlyTrend,
     previousMonthBudget,
+    recentNotes,
     storageError,
     totalStoredTransactions,
     addTransaction,
@@ -242,14 +243,97 @@ export default function App() {
     document.getElementById('riwayat')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleQuickAddTrigger = () => {
+  const handleQuickAddTrigger = useCallback(() => {
     if (window.matchMedia('(min-width: 1024px)').matches) {
       setPanelFocusTrigger((n) => n + 1);
     } else {
       setEditingTx(null);
       setIsAddModalOpen(true);
     }
-  };
+  }, []);
+
+  const handleLoadSampleData = useCallback(() => {
+    const maxDay = getMaxDayOfMonth(selectedMonthKey);
+    const todayDay = Math.min(new Date().getDate(), maxDay);
+    const d1 = String(todayDay).padStart(2, '0');
+    const d2 = String(Math.max(1, todayDay - 1)).padStart(2, '0');
+    const d3 = String(Math.max(1, todayDay - 3)).padStart(2, '0');
+
+    addTransaction({
+      amount: 35_000,
+      category: 'Makan & Minum',
+      date: `${selectedMonthKey}-${d1}`,
+      note: 'Kopi & sarapan',
+    });
+    addTransaction({
+      amount: 25_000,
+      category: 'Transportasi',
+      date: `${selectedMonthKey}-${d1}`,
+      note: 'Ojek online',
+    });
+    addTransaction({
+      amount: 145_000,
+      category: 'Belanja',
+      date: `${selectedMonthKey}-${d2}`,
+      note: 'Kebutuhan bulanan',
+    });
+    addTransaction({
+      amount: 350_000,
+      category: 'Tagihan & Utilitas',
+      date: `${selectedMonthKey}-${d3}`,
+      note: 'Internet & listrik',
+    });
+    if (summary.budgetLimit === null) {
+      setMonthlyBudget(selectedMonthKey, 3_000_000);
+    }
+    showToast('4 data contoh ditambahkan untuk eksplorasi.');
+  }, [
+    selectedMonthKey,
+    addTransaction,
+    setMonthlyBudget,
+    summary.budgetLimit,
+    showToast,
+  ]);
+
+  useEffect(() => {
+    const handleGlobalShortcut = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (isAddModalOpen || editingTx !== null || isDataModalOpen || deletingTx !== null) {
+        return;
+      }
+
+      if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        handleQuickAddTrigger();
+      } else if (e.key === '/') {
+        const searchEl = document.getElementById('tx-search-input');
+        if (searchEl) {
+          e.preventDefault();
+          searchEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          searchEl.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, [
+    isAddModalOpen,
+    editingTx,
+    isDataModalOpen,
+    deletingTx,
+    handleQuickAddTrigger,
+  ]);
 
   const highlightedDates = useMemo(
     () => new Set(transactions.map((tx) => tx.date)),
@@ -427,6 +511,7 @@ export default function App() {
                 monthKey={selectedMonthKey}
                 transactions={transactions}
                 selectedCategory={selectedCategory}
+                totalStoredTransactions={totalStoredTransactions}
                 isPrivacyMode={isPrivacyMode}
                 onChangeCategory={setSelectedCategory}
                 onEdit={(tx) => {
@@ -438,6 +523,7 @@ export default function App() {
                   setEditingTx(null);
                   setIsAddModalOpen(true);
                 }}
+                onLoadSampleData={handleLoadSampleData}
               />
             </div>
 
@@ -463,6 +549,7 @@ export default function App() {
               mode="panel"
               activeMonthKey={selectedMonthKey}
               focusTrigger={panelFocusTrigger}
+              recentNotes={recentNotes}
               onSubmit={handleAddSubmit}
             />
 
@@ -504,6 +591,7 @@ export default function App() {
         open={isModalOpen}
         activeMonthKey={selectedMonthKey}
         editingTransaction={editingTx}
+        recentNotes={recentNotes}
         onSubmit={editingTx ? handleEditSubmit : handleAddSubmit}
         onClose={() => {
           setIsAddModalOpen(false);

@@ -283,11 +283,30 @@ export function useExpenses(selectedMonthKey: string) {
     return typeof val === 'number' && val > 0 ? val : null;
   }, [store.budgets, selectedMonthKey]);
 
+  const recentNotes = useMemo<string[]>(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    const sorted = [...store.transactions].sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    for (const tx of sorted) {
+      const clean = tx.note.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(clean);
+      if (result.length >= 5) break;
+    }
+    return result;
+  }, [store.transactions]);
+
   return {
     transactions,
     summary,
     monthlyTrend,
     previousMonthBudget,
+    recentNotes,
     storageError,
     totalStoredTransactions: store.transactions.length,
     addTransaction,

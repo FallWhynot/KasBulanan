@@ -9,11 +9,13 @@ interface TransactionListProps {
   monthKey: string;
   transactions: Transaction[];
   selectedCategory: ExpenseCategory | 'ALL';
+  totalStoredTransactions?: number;
   isPrivacyMode?: boolean;
   onChangeCategory: (category: ExpenseCategory | 'ALL') => void;
   onEdit: (transaction: Transaction) => void;
   onRequestDelete: (transaction: Transaction) => void;
   onOpenAddModal: () => void;
+  onLoadSampleData?: () => void;
 }
 
 interface DateGroup {
@@ -26,11 +28,13 @@ export function TransactionList({
   monthKey,
   transactions,
   selectedCategory,
+  totalStoredTransactions = 0,
   isPrivacyMode = false,
   onChangeCategory,
   onEdit,
   onRequestDelete,
   onOpenAddModal,
+  onLoadSampleData,
 }: TransactionListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'largest'>('newest');
@@ -181,7 +185,7 @@ export function TransactionList({
     <section
       id="riwayat"
       aria-label="Riwayat transaksi"
-      className="hero-wallet-surface relative scroll-mt-20 rounded-3xl p-4 text-white shadow-sm sm:p-7"
+      className="history-wallet-surface relative scroll-mt-20 rounded-3xl p-4 text-white shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -309,14 +313,25 @@ export function TransactionList({
           <p className="mx-auto mt-1.5 max-w-md text-sm text-white/80">
             Catat pengeluaran harian Anda agar sisa anggaran, porsi kategori, dan tren bulanan langsung terhitung.
           </p>
-          <button
-            type="button"
-            onClick={onOpenAddModal}
-            className="hover-lift mt-5 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[var(--hero-start)] hover:bg-white/95"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Catat Pengeluaran Pertama
-          </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="hover-lift inline-flex min-h-[46px] items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[var(--hero-start)] hover:bg-white/95"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Catat Pengeluaran Pertama
+            </button>
+            {totalStoredTransactions === 0 && onLoadSampleData && (
+              <button
+                type="button"
+                onClick={onLoadSampleData}
+                className="hover-lift inline-flex min-h-[46px] items-center rounded-full border border-white/25 bg-white/12 px-5 text-sm font-semibold text-white hover:bg-white/20"
+              >
+                Coba Data Contoh
+              </button>
+            )}
+          </div>
         </div>
       ) : filteredTransactions.length === 0 ? (
         /* Empty State: Filtered to zero */
