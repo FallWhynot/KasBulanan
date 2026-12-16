@@ -8,7 +8,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { MonthSelector } from './components/MonthSelector';
 import { MonthlyComparisonChart } from './components/MonthlyComparisonChart';
 import { RecurringSection } from './components/RecurringSection';
-import { SummaryCards } from './components/SummaryCards';
+import { SummaryCards, SummaryHero } from './components/SummaryCards';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import {
   TransactionForm,
@@ -76,6 +76,7 @@ export default function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDataModalOpen, setIsDataModalOpen] = useState(false);
   const [panelFocusTrigger, setPanelFocusTrigger] = useState(0);
+  const [budgetEditTrigger, setBudgetEditTrigger] = useState(0);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -142,7 +143,7 @@ export default function App() {
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
         'content',
-        theme === 'dark' ? '#0b0a0d' : '#f6f7fb'
+        theme === 'dark' ? '#0b0a0d' : '#2e0d72'
       );
     }
     try {
@@ -350,100 +351,132 @@ export default function App() {
 
   return (
     <div className="min-h-dvh text-[var(--ink-primary)]">
-      {/* Top Brand Header */}
-      <header className="sticky top-0 z-20 border-b border-[var(--border-ledger)]/60 bg-[var(--surface-page)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <a
-            href="#beranda"
-            className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}favicon.svg`}
-              alt=""
-              aria-hidden="true"
-              className="h-8 w-8 shrink-0 rounded-xl shadow-xs sm:h-9 sm:w-9"
-            />
-            <h1 className="font-ledger truncate text-[17px] font-bold tracking-tight text-[var(--ink-primary)] sm:text-[19px]">
-              KasBulanan
-            </h1>
-          </a>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setIsPrivacyMode((prev) => !prev)}
-              aria-pressed={isPrivacyMode}
-              aria-label={
-                isPrivacyMode
-                  ? 'Tampilkan nominal pengeluaran'
-                  : 'Sembunyikan nominal pengeluaran'
-              }
-              title={isPrivacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-              className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
+      {/* Unified Full-Bleed Top Hero (Brand + Controls + MonthSelector + Nominal + Quick Dock) */}
+      <SummaryHero
+        summary={summary}
+        slideClass={monthSlideClass}
+        isPrivacyMode={isPrivacyMode}
+        onQuickAdd={handleQuickAddTrigger}
+        onEditBudget={() => {
+          setBudgetEditTrigger((n) => n + 1);
+          document.getElementById('anggaran')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        onJumpStatistik={() =>
+          document.getElementById('statistik')?.scrollIntoView({ behavior: 'smooth' })
+        }
+        onJumpRutin={() =>
+          document.getElementById('rutin')?.scrollIntoView({ behavior: 'smooth' })
+        }
+        onPrevMonth={() =>
+          handleChangeMonth(shiftMonthKey(selectedMonthKey, -1))
+        }
+        onNextMonth={() =>
+          handleChangeMonth(shiftMonthKey(selectedMonthKey, 1))
+        }
+        headerSlot={
+          <>
+            <a
+              href="#beranda"
+              className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              {isPrivacyMode ? (
-                <EyeOff className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
-              ) : (
-                <Eye className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
-              )}
-            </button>
+              <img
+                src={`${import.meta.env.BASE_URL}favicon.svg`}
+                alt=""
+                aria-hidden="true"
+                className="h-8 w-8 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-9 sm:w-9"
+              />
+              <h1 className="font-ledger truncate text-[17px] font-bold tracking-tight text-white sm:text-[19px]">
+                KasBulanan
+              </h1>
+            </a>
 
-            <InstallPwaButton
-              onInstalled={() =>
-                showToast('KasBulanan berhasil dipasang di perangkat Anda.')
-              }
-            />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPrivacyMode((prev) => !prev)}
+                aria-pressed={isPrivacyMode}
+                aria-label={
+                  isPrivacyMode
+                    ? 'Tampilkan nominal pengeluaran'
+                    : 'Sembunyikan nominal pengeluaran'
+                }
+                title={isPrivacyMode ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+                className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/14 text-white hover:bg-white/24 sm:h-11 sm:w-11"
+              >
+                {isPrivacyMode ? (
+                  <EyeOff className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setIsDataModalOpen(true)}
-              aria-label={
-                pwaUpdater.needRefresh
-                  ? 'Ekspor data dan pembaruan aplikasi tersedia'
-                  : 'Ekspor dan cadangan data'
-              }
-              title={
-                pwaUpdater.needRefresh
-                  ? 'Pembaruan aplikasi tersedia'
-                  : 'Ekspor & cadangan data'
-              }
-              className="hover-lift relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
-            >
-              <Settings className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
-              {pwaUpdater.needRefresh && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[var(--accent-primary)] ring-2 ring-[var(--surface-page)]"
-                />
-              )}
-            </button>
+              <InstallPwaButton
+                tone="hero"
+                onInstalled={() =>
+                  showToast('KasBulanan berhasil dipasang di perangkat Anda.')
+                }
+              />
 
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              aria-label={
-                theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
-              }
-              className="hover-lift group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
-            >
-              {theme === 'light' ? (
-                <Moon
-                  className="h-[18px] w-[18px] transition-transform duration-200 group-hover:-rotate-12 sm:h-5 sm:w-5"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Sun
-                  className="h-[18px] w-[18px] transition-transform duration-200 group-hover:rotate-45 sm:h-5 sm:w-5"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+              <button
+                type="button"
+                onClick={() => setIsDataModalOpen(true)}
+                aria-label={
+                  pwaUpdater.needRefresh
+                    ? 'Ekspor data dan pembaruan aplikasi tersedia'
+                    : 'Ekspor dan cadangan data'
+                }
+                title={
+                  pwaUpdater.needRefresh
+                    ? 'Pembaruan aplikasi tersedia'
+                    : 'Ekspor & cadangan data'
+                }
+                className="hover-lift relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/14 text-white hover:bg-white/24 sm:h-11 sm:w-11"
+              >
+                <Settings className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                {pwaUpdater.needRefresh && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#FDA4AF] ring-2 ring-[var(--hero-start)]"
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+                aria-label={
+                  theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'
+                }
+                className="hover-lift group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/14 text-white hover:bg-white/24 sm:h-11 sm:w-11"
+              >
+                {theme === 'light' ? (
+                  <Moon
+                    className="h-[18px] w-[18px] transition-transform duration-200 group-hover:-rotate-12 sm:h-5 sm:w-5"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Sun
+                    className="h-[18px] w-[18px] transition-transform duration-200 group-hover:rotate-45 sm:h-5 sm:w-5"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </div>
+          </>
+        }
+        monthSelectorSlot={
+          <MonthSelector
+            tone="hero"
+            selectedMonthKey={selectedMonthKey}
+            slideDirection={monthSlideDir}
+            highlightedDates={highlightedDates}
+            onChangeMonth={handleChangeMonth}
+          />
+        }
+      />
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-28 pt-4 sm:space-y-6 sm:px-6 lg:pb-14 lg:pt-6">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-28 pt-6 sm:space-y-6 sm:px-6 lg:pb-14 lg:pt-8">
         {storageError && (
           <div
             role="alert"
@@ -457,35 +490,13 @@ export default function App() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
           {/* Primary Column */}
           <div className="space-y-6 sm:space-y-8 lg:col-span-7 xl:col-span-8">
-            <MonthSelector
-              selectedMonthKey={selectedMonthKey}
-              slideDirection={monthSlideDir}
-              highlightedDates={highlightedDates}
-              onChangeMonth={handleChangeMonth}
-            />
             <div key={`summary-${selectedMonthKey}`} className={monthSlideClass}>
               <SummaryCards
                 summary={summary}
                 previousMonthBudget={previousMonthBudget}
                 isPrivacyMode={isPrivacyMode}
+                editTrigger={budgetEditTrigger}
                 onSaveBudget={handleSaveBudget}
-                onQuickAdd={handleQuickAddTrigger}
-                onJumpStatistik={() =>
-                  document
-                    .getElementById('statistik')
-                    ?.scrollIntoView({ behavior: 'smooth' })
-                }
-                onJumpRutin={() =>
-                  document
-                    .getElementById('rutin')
-                    ?.scrollIntoView({ behavior: 'smooth' })
-                }
-                onPrevMonth={() =>
-                  handleChangeMonth(shiftMonthKey(selectedMonthKey, -1))
-                }
-                onNextMonth={() =>
-                  handleChangeMonth(shiftMonthKey(selectedMonthKey, 1))
-                }
               />
             </div>
 

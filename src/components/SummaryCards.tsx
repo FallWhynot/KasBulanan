@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type TouchEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type TouchEvent,
+} from 'react';
 import {
   BarChart3,
   Check,
@@ -12,23 +19,10 @@ import {
 import type { MonthlySummary } from '../types/expense';
 import {
   formatIDRMasked,
-  formatMonthLabelID,
   formatPlainNumberID,
   getRemainingDaysForMonth,
   parseIDRDigits,
 } from '../utils/format';
-
-interface SummaryCardsProps {
-  summary: MonthlySummary;
-  previousMonthBudget: number | null;
-  isPrivacyMode: boolean;
-  onSaveBudget: (monthKey: string, limit: number) => void;
-  onQuickAdd: () => void;
-  onJumpStatistik: () => void;
-  onJumpRutin: () => void;
-  onPrevMonth?: () => void;
-  onNextMonth?: () => void;
-}
 
 type BudgetStatus = 'unset' | 'safe' | 'warning' | 'over';
 
@@ -39,22 +33,60 @@ function getBudgetStatus(summary: MonthlySummary): BudgetStatus {
   return 'safe';
 }
 
-export function SummaryCards({
+function getStatusMeta(status: BudgetStatus) {
+  return {
+    unset: {
+      label: 'Belum diatur',
+      heroBadgeClass: 'bg-white/15 text-white border-white/25',
+      barClass: 'bg-[var(--accent-primary)]',
+    },
+    safe: {
+      label: 'Aman',
+      heroBadgeClass: 'bg-[#064E3B]/90 text-[#A7F3D0] border-[#34D399]/40',
+      barClass: 'bg-emerald-600 dark:bg-emerald-500',
+    },
+    warning: {
+      label: 'Waspada',
+      heroBadgeClass: 'bg-[#78350F]/90 text-[#FDE68A] border-[#FBBF24]/45',
+      barClass: 'bg-amber-500 dark:bg-amber-400',
+    },
+    over: {
+      label: 'Melebihi Batas',
+      heroBadgeClass: 'bg-[#881337]/90 text-[#FECDD3] border-[#FB7185]/45',
+      barClass: 'bg-rose-600 dark:bg-rose-500',
+    },
+  }[status];
+}
+
+interface SummaryHeroProps {
+  summary: MonthlySummary;
+  slideClass?: string;
+  isPrivacyMode: boolean;
+  headerSlot: ReactNode;
+  monthSelectorSlot: ReactNode;
+  onQuickAdd: () => void;
+  onEditBudget: () => void;
+  onJumpStatistik: () => void;
+  onJumpRutin: () => void;
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
+}
+
+export function SummaryHero({
   summary,
-  previousMonthBudget,
+  slideClass = '',
   isPrivacyMode,
-  onSaveBudget,
+  headerSlot,
+  monthSelectorSlot,
   onQuickAdd,
+  onEditBudget,
   onJumpStatistik,
   onJumpRutin,
   onPrevMonth,
   onNextMonth,
-}: SummaryCardsProps) {
-  const [isEditingBudget, setIsEditingBudget] = useState(false);
-  const [budgetDraft, setBudgetDraft] = useState('');
-  const [budgetError, setBudgetError] = useState<string | null>(null);
-  const budgetInputRef = useRef<HTMLInputElement>(null);
+}: SummaryHeroProps) {
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const statusMeta = getStatusMeta(getBudgetStatus(summary));
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const touch = e.touches[0];
@@ -77,35 +109,159 @@ export function SummaryCards({
     }
   };
 
+  return (
+    <div
+      id="beranda"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="hero-wallet-surface relative w-full overflow-hidden rounded-b-[32px] pt-[env(safe-area-inset-top)] text-white shadow-md"
+    >
+      {/* Top Brand + Utility Controls */}
+      <header className="border-b border-white/12">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
+          {headerSlot}
+        </div>
+      </header>
+
+      {/* Embedded Month Selector + Nominal + Metrics + Dock */}
+      <div className="mx-auto max-w-6xl px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5">
+        <div className="mb-5">{monthSelectorSlot}</div>
+
+        <div
+          key={`hero-${summary.monthKey}`}
+          className={`grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end lg:gap-8 ${slideClass}`}
+        >
+          <div className="lg:col-span-7 xl:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-white/80 sm:text-sm">
+                  Total pengeluaran
+                </p>
+                <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-[44px] sm:leading-none">
+                  {formatIDRMasked(summary.totalSpent, isPrivacyMode)}
+                </p>
+              </div>
+
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.heroBadgeClass}`}
+              >
+                {statusMeta.label}
+                {summary.budgetLimit !== null && (
+                  <span className="ml-1.5 tabular-nums">
+                    ({summary.usagePercentage.toFixed(1)}%)
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
+                <span className="block text-[11px] font-medium text-white/85">
+                  Rata-rata per hari
+                </span>
+                <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
+                  {formatIDRMasked(summary.dailyAverage, isPrivacyMode)}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
+                <span className="block text-[11px] font-medium text-white/85">
+                  Jumlah transaksi
+                </span>
+                <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
+                  {summary.transactionCount} transaksi
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 xl:col-span-4">
+            <div className="rounded-2xl border border-white/20 bg-white/12 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] backdrop-blur-md">
+              <div className="grid grid-cols-4 gap-1 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={onQuickAdd}
+                  className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-white sm:text-xs">
+                    Catat
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onEditBudget}
+                  className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                    <Target className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-white sm:text-xs">
+                    Anggaran
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onJumpStatistik}
+                  className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                    <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
+                    Statistik
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onJumpRutin}
+                  className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
+                    <Repeat className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
+                    Rutin
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface SummaryCardsProps {
+  summary: MonthlySummary;
+  previousMonthBudget: number | null;
+  isPrivacyMode: boolean;
+  editTrigger?: number;
+  onSaveBudget: (monthKey: string, limit: number) => void;
+}
+
+export function SummaryCards({
+  summary,
+  previousMonthBudget,
+  isPrivacyMode,
+  editTrigger = 0,
+  onSaveBudget,
+}: SummaryCardsProps) {
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState('');
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+  const budgetInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     setIsEditingBudget(false);
     setBudgetError(null);
   }, [summary.monthKey]);
-
-  const status = getBudgetStatus(summary);
-
-  const statusMeta = {
-    unset: {
-      label: 'Belum diatur',
-      heroBadgeClass: 'bg-white/15 text-white border-white/25',
-      barClass: 'bg-[var(--accent-primary)]',
-    },
-    safe: {
-      label: 'Aman',
-      heroBadgeClass: 'bg-[#064E3B]/90 text-[#A7F3D0] border-[#34D399]/40',
-      barClass: 'bg-emerald-600 dark:bg-emerald-500',
-    },
-    warning: {
-      label: 'Waspada',
-      heroBadgeClass: 'bg-[#78350F]/90 text-[#FDE68A] border-[#FBBF24]/45',
-      barClass: 'bg-amber-500 dark:bg-amber-400',
-    },
-    over: {
-      label: 'Melebihi Batas',
-      heroBadgeClass: 'bg-[#881337]/90 text-[#FECDD3] border-[#FB7185]/45',
-      barClass: 'bg-rose-600 dark:bg-rose-500',
-    },
-  }[status];
 
   const startEditBudget = () => {
     setBudgetDraft(
@@ -115,6 +271,15 @@ export function SummaryCards({
     setIsEditingBudget(true);
     window.setTimeout(() => budgetInputRef.current?.focus(), 0);
   };
+
+  useEffect(() => {
+    if (editTrigger > 0) {
+      startEditBudget();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editTrigger]);
+
+  const statusMeta = getStatusMeta(getBudgetStatus(summary));
 
   const handleSubmitBudget = (e: FormEvent) => {
     e.preventDefault();
@@ -138,264 +303,158 @@ export function SummaryCards({
       : null;
 
   return (
-    <section id="beranda" aria-label="Ringkasan pengeluaran bulanan" className="scroll-mt-20">
-      {/* FlexiPay + Supay Hero Card with Integrated Glass Quick-Action Dock & Mobile Swipe */}
-      <div
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="hero-wallet-surface relative overflow-hidden rounded-3xl p-5 text-white shadow-sm sm:p-7"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-white/85 sm:text-sm">
-              Total pengeluaran {formatMonthLabelID(summary.monthKey)}
-            </p>
-            <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums sm:text-[42px] sm:leading-none">
-              {formatIDRMasked(summary.totalSpent, isPrivacyMode)}
-            </p>
-          </div>
+    <section
+      id="anggaran"
+      aria-label="Batas anggaran bulanan"
+      className="scroll-mt-6 border-b border-[var(--border-ledger)]/70 pb-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)]">
+            Batas anggaran bulanan
+          </p>
+          <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums sm:text-xl">
+            {summary.budgetLimit !== null
+              ? formatIDRMasked(summary.budgetLimit, isPrivacyMode)
+              : 'Belum diatur'}
+          </p>
+        </div>
 
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.heroBadgeClass}`}
-          >
-            {statusMeta.label}
-            {summary.budgetLimit !== null && (
-              <span className="ml-1.5 tabular-nums">
-                ({summary.usagePercentage.toFixed(1)}%)
-              </span>
+        {!isEditingBudget && (
+          <div className="flex flex-wrap items-center gap-2">
+            {summary.budgetLimit === null && previousMonthBudget !== null && (
+              <button
+                type="button"
+                onClick={() => onSaveBudget(summary.monthKey, previousMonthBudget)}
+                className="hover-lift inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 text-xs font-semibold text-[var(--accent-ink)] hover:opacity-90"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                Salin bulan lalu ({formatIDRMasked(previousMonthBudget, isPrivacyMode)})
+              </button>
             )}
-          </span>
-        </div>
-
-        {/* Compact glass secondary metrics inside hero */}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:max-w-md">
-          <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
-            <span className="block text-[11px] font-medium text-white/85">
-              Rata-rata per hari
-            </span>
-            <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
-              {formatIDRMasked(summary.dailyAverage, isPrivacyMode)}
-            </span>
-          </div>
-
-          <div className="rounded-2xl border border-white/20 bg-white/12 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
-            <span className="block text-[11px] font-medium text-white/85">
-              Jumlah transaksi
-            </span>
-            <span className="mt-0.5 block text-sm font-bold text-white tabular-nums sm:text-base">
-              {summary.transactionCount} transaksi
-            </span>
-          </div>
-        </div>
-
-        {/* Unified Glass Quick-Action Dock cleanly nested inside Hero (no overlap seam) */}
-        <div className="mt-5 rounded-2xl border border-white/20 bg-white/12 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] backdrop-blur-md">
-          <div className="grid grid-cols-4 gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={onQuickAdd}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="text-[11px] font-semibold text-white sm:text-xs">
-                Catat
-              </span>
-            </button>
 
             <button
               type="button"
               onClick={startEditBudget}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
+              aria-label="Ubah batas anggaran bulanan"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <Target className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="text-[11px] font-semibold text-white sm:text-xs">
-                Anggaran
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onJumpStatistik}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
-                Statistik
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onJumpRutin}
-              className="hover-lift group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-white hover:bg-white/18"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 group-hover:scale-110">
-                <Repeat className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="whitespace-nowrap text-[11px] font-semibold text-white sm:text-xs">
-                Rutin
-              </span>
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              {summary.budgetLimit !== null ? 'Ubah Batas' : 'Atur Batas'}
             </button>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Flowing Monthly Budget Strip (no outer box) */}
-      <div className="mt-6 border-b border-[var(--border-ledger)]/70 pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-medium text-[var(--ink-secondary)]">
-              Batas anggaran bulanan
-            </p>
-            <p className="mt-0.5 text-lg font-bold text-[var(--ink-primary)] tabular-nums sm:text-xl">
-              {summary.budgetLimit !== null
-                ? formatIDRMasked(summary.budgetLimit, isPrivacyMode)
-                : 'Belum diatur'}
-            </p>
-          </div>
-
-          {!isEditingBudget && (
-            <div className="flex flex-wrap items-center gap-2">
-              {summary.budgetLimit === null && previousMonthBudget !== null && (
-                <button
-                  type="button"
-                  onClick={() => onSaveBudget(summary.monthKey, previousMonthBudget)}
-                  className="hover-lift inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 text-xs font-semibold text-[var(--accent-ink)] hover:opacity-90"
-                >
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Salin bulan lalu ({formatIDRMasked(previousMonthBudget, isPrivacyMode)})
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={startEditBudget}
-                aria-label="Ubah batas anggaran bulanan"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)]"
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                {summary.budgetLimit !== null ? 'Ubah Batas' : 'Atur Batas'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {isEditingBudget && (
-          <form onSubmit={handleSubmitBudget} className="mt-3 space-y-2">
-            <label htmlFor="monthly-budget-input" className="sr-only">
-              Nominal batas anggaran bulanan (Rupiah)
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--ink-secondary)]">
-                  Rp
-                </span>
-                <input
-                  ref={budgetInputRef}
-                  id="monthly-budget-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={budgetDraft}
-                  onChange={(e) => {
-                    const digits = parseIDRDigits(e.target.value);
-                    setBudgetDraft(digits > 0 ? formatPlainNumberID(digits) : '');
-                    setBudgetError(null);
-                  }}
-                  placeholder="3.000.000"
-                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] pl-9 pr-3 text-sm font-bold text-[var(--ink-primary)] tabular-nums"
-                />
-              </div>
-              <button
-                type="submit"
-                aria-label="Simpan batas anggaran"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-hover)]"
-              >
-                <Check className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditingBudget(false);
+      {isEditingBudget && (
+        <form onSubmit={handleSubmitBudget} className="mt-3 space-y-2">
+          <label htmlFor="monthly-budget-input" className="sr-only">
+            Nominal batas anggaran bulanan (Rupiah)
+          </label>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--ink-secondary)]">
+                Rp
+              </span>
+              <input
+                ref={budgetInputRef}
+                id="monthly-budget-input"
+                type="text"
+                inputMode="numeric"
+                value={budgetDraft}
+                onChange={(e) => {
+                  const digits = parseIDRDigits(e.target.value);
+                  setBudgetDraft(digits > 0 ? formatPlainNumberID(digits) : '');
                   setBudgetError(null);
                 }}
-                aria-label="Batal ubah batas anggaran"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-ledger)]/60"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                placeholder="3.000.000"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-page)] pl-9 pr-3 text-sm font-bold text-[var(--ink-primary)] tabular-nums"
+              />
             </div>
-            {budgetError && (
-              <p className="text-xs font-medium text-[#BE123C] dark:text-[#FDA4AF]">
-                {budgetError}
-              </p>
-            )}
-            <p className="text-[11px] text-[var(--ink-secondary)]">
-              Kosongkan lalu simpan untuk menghapus batas anggaran.
-            </p>
-          </form>
-        )}
-
-        <div className="mt-3.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
-            <span className="font-medium text-[var(--ink-secondary)]">
-              Progres pemakaian
-            </span>
-            {summary.budgetLimit !== null ? (
-              <span className="font-bold text-[var(--ink-primary)] tabular-nums">
-                {summary.remainingBudget !== null && summary.remainingBudget >= 0
-                  ? `Sisa ${formatIDRMasked(summary.remainingBudget, isPrivacyMode)}`
-                  : `Lebih ${formatIDRMasked(Math.abs(summary.remainingBudget ?? 0), isPrivacyMode)}`}
-              </span>
-            ) : (
-              <span className="text-xs text-[var(--ink-secondary)]">
-                Atur batas agar sisa dana terpantau
-              </span>
-            )}
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label="Persentase pemakaian anggaran bulanan"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(clampedBarPercent)}
-            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
-          >
-            <div
-              className={`h-full rounded-full transition-[width] duration-300 ${statusMeta.barClass}`}
-              style={{
-                width:
-                  summary.budgetLimit !== null ? `${clampedBarPercent}%` : '0%',
+            <button
+              type="submit"
+              aria-label="Simpan batas anggaran"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-hover)]"
+            >
+              <Check className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditingBudget(false);
+                setBudgetError(null);
               }}
-            />
+              aria-label="Batal ubah batas anggaran"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-ledger)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-ledger)]/60"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-
-          {safeDailyBudget !== null && remainingDays !== null && (
-            <p className="mt-2.5 text-xs text-[var(--ink-secondary)] tabular-nums">
-              Batas aman harian:{' '}
-              <strong className="font-semibold text-[var(--ink-primary)]">
-                {formatIDRMasked(safeDailyBudget, isPrivacyMode)}/hari
-              </strong>{' '}
-              untuk {remainingDays} hari tersisa
+          {budgetError && (
+            <p className="text-xs font-medium text-[#BE123C] dark:text-[#FDA4AF]">
+              {budgetError}
             </p>
           )}
+          <p className="text-[11px] text-[var(--ink-secondary)]">
+            Kosongkan lalu simpan untuk menghapus batas anggaran.
+          </p>
+        </form>
+      )}
 
-          {summary.byCategory[0] && (
-            <p className="mt-1.5 text-xs text-[var(--ink-secondary)] tabular-nums">
-              Pos terbesar bulan ini:{' '}
-              <strong className="font-semibold text-[var(--ink-primary)]">
-                {summary.byCategory[0].category}
-              </strong>{' '}
-              ({summary.byCategory[0].percentage.toFixed(1)}%)
-            </p>
+      <div className="mt-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-medium text-[var(--ink-secondary)]">
+            Progres pemakaian
+          </span>
+          {summary.budgetLimit !== null ? (
+            <span className="font-bold text-[var(--ink-primary)] tabular-nums">
+              {summary.remainingBudget !== null && summary.remainingBudget >= 0
+                ? `Sisa ${formatIDRMasked(summary.remainingBudget, isPrivacyMode)}`
+                : `Lebih ${formatIDRMasked(Math.abs(summary.remainingBudget ?? 0), isPrivacyMode)}`}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--ink-secondary)]">
+              Atur batas agar sisa dana terpantau
+            </span>
           )}
         </div>
+
+        <div
+          role="progressbar"
+          aria-label="Persentase pemakaian anggaran bulanan"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(clampedBarPercent)}
+          className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${statusMeta.barClass}`}
+            style={{
+              width:
+                summary.budgetLimit !== null ? `${clampedBarPercent}%` : '0%',
+            }}
+          />
+        </div>
+
+        {safeDailyBudget !== null && remainingDays !== null && (
+          <p className="mt-2.5 text-xs text-[var(--ink-secondary)] tabular-nums">
+            Batas aman harian:{' '}
+            <strong className="font-semibold text-[var(--ink-primary)]">
+              {formatIDRMasked(safeDailyBudget, isPrivacyMode)}/hari
+            </strong>{' '}
+            untuk {remainingDays} hari tersisa
+          </p>
+        )}
+
+        {summary.byCategory[0] && (
+          <p className="mt-1.5 text-xs text-[var(--ink-secondary)] tabular-nums">
+            Pos terbesar bulan ini:{' '}
+            <strong className="font-semibold text-[var(--ink-primary)]">
+              {summary.byCategory[0].category}
+            </strong>{' '}
+            ({summary.byCategory[0].percentage.toFixed(1)}%)
+          </p>
+        )}
       </div>
     </section>
   );

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');

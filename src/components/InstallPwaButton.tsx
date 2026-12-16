@@ -7,6 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 interface InstallPwaButtonProps {
+  tone?: 'default' | 'hero';
   onInstalled?: () => void;
 }
 
@@ -25,7 +26,10 @@ function isIosDevice(): boolean {
   return /iPad|iPhone|iPod/.test(ua);
 }
 
-export function InstallPwaButton({ onInstalled }: InstallPwaButtonProps) {
+export function InstallPwaButton({
+  tone = 'default',
+  onInstalled,
+}: InstallPwaButtonProps) {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(isRunningStandalone);
@@ -87,7 +91,11 @@ export function InstallPwaButton({ onInstalled }: InstallPwaButtonProps) {
         onClick={handleInstallClick}
         aria-label="Pasang aplikasi ke HP"
         title="Pasang aplikasi ke HP"
-        className="hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11"
+        className={
+          tone === 'hero'
+            ? 'hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/14 text-white hover:bg-white/24 sm:h-11 sm:w-11'
+            : 'hover-lift inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] sm:h-11 sm:w-11'
+        }
       >
         <Download className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
       </button>
